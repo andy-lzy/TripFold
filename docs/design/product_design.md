@@ -211,25 +211,36 @@ The *visual* side of collaboration is likewise pre-designed — ambient presence
 
 ---
 
-## 6. Tech Stack (audited 2026-07-19 against phases 0–9; revisions R1/R2 below)
+## 6. Tech Stack (audited 2026-07-19; organized by reversibility)
 
-### Platform strategy: universal app ("web for planning, phone for tracking")
-One Expo codebase, three targets — **iOS, Android, web** — via Expo Router. The web target is enabled from Phase 0 (near-free); MVP ships mobile-first; a **responsive two-pane planning layout** for wide screens (day list left, detail right) is an explicit v1.1 deliverable. Web presence is mandatory in MVP anyway: share links open in browsers (a public web route rendering the read-only trip). A separate Next.js web app is deliberately *not* built — revisit only if usage shows heavy desktop planning that react-native-web can't serve.
+**Principle (D19)**: decision rigor goes where replacement is expensive. **Locked** choices are one-way doors — language, database, data shape, identity — settled now. **Swappable** choices sit behind thin adapter seams (one module per external service, e.g. `services/geocoding.ts`, `services/llm.ts`) and get decided at the phase that needs them; until then they carry a default, not a commitment.
 
-| Layer | Choice | Notes |
+### Locked — hard to replace, decided now
+
+| Layer | Choice | Why it's a one-way door |
 |---|---|---|
-| App | **Expo (React Native) + TypeScript**, Expo Router, **dev builds / prebuild from day one** (R2) | Not Expo Go: MapLibre and the v1.1 share extension need native modules. Universal targets: iOS / Android / web. |
-| Server state | TanStack Query | Cache-first reads = free offline viewing. |
-| Local/UI state | Zustand | Lighter than the v1 four-context setup. |
-| Backend | **Supabase** (Postgres, Auth, RLS, Realtime, Storage, **pg_cron**) | App talks to Supabase directly under RLS (membership-based). pg_cron drives v1.1 scheduled notifications. |
-| Server-side logic | Supabase Edge Functions | LLM calls (key secrecy), share-link token resolution, later email import + optimizer. Import pipeline must **slice tall itinerary images into tiles** before the vision call (long screenshots exceed model image limits). |
-| LLM | Claude API, Haiku-class, structured outputs; **vision-capable for image import** | Import-to-plan text + images. Frontier model not needed for extraction. |
-| Maps | **MapLibre** (native module on iOS/Android, maplibre-gl on web) + free vector tiles (R1) | One choice serves everything designed: custom style JSON = the dark night-map route screen; offline tile caching = mid-trip; works on the web target. Replaces "Expo maps" from the original draft, which fails all three. |
-| Geocoding (MVP) | Free tier (Nominatim/Photon or Mapbox free) | Autocomplete + pins only; validate quality in Phase 4 (open question #3). |
-| Routing/Places (Phase 7) | Google Places + Routes/Distance Matrix, or Mapbox equivalents | The real cost center; deferred; schema ready (`place_id`, lat/lng). |
-| Utility libs | `fractional-indexing` (order keys) · `tz-lookup` + date-fns-tz (TZ policy) · `react-native-view-shot` (image export: client-side capture of styled views — same components as the app, perfect fidelity, zero server cost) · reanimated + gesture-handler (drag) | Drag-reorder on the web target is a known react-native-web weak spot — the "Move to day…" menu (already required for accessibility) is the web fallback. |
+| Language / app framework | **TypeScript + Expo (React Native)**, Expo Router, dev builds (not Expo Go) | The entire codebase. Expo Router's file-based routing is pervasive; dev builds needed for native modules (maps, share extension). |
+| Platform strategy | **Universal app**: one codebase → iOS / Android / web (web target on from Phase 0; two-pane planning layout in v1.1; no separate Next.js app) | "Web for planning, phone for tracking." Retrofitting a web target later means auditing every component; enabling it now costs almost nothing. |
+| Database & backend model | **Supabase Postgres**, server as source of truth, **RLS via `trip_members`**, direct client access (no custom API layer) | Schema + access model are the hardest things to change once real data exists. Includes the schema shape itself (§4): row-per-item, fractional `order_key`, span types, `booking_state`. |
+| Identity | **Accounts-first Supabase Auth** (magic link + Apple/Google) | Identity is woven into RLS, membership, and collab; switching identity models later touches everything. |
+| Data conventions | Destination-local TZ policy · fractional indexing · coverage *derived*, never stored · soft-delete on shared trips | Effectively schema: cheap to follow from row one, migrations + bug archaeology later. |
 
-**Cost posture (MVP):** Supabase free tier + Expo free + LLM at <$0.01/import + free-tier geocoding + free map tiles ⇒ effectively ~$0/month until real usage. First real costs arrive with Phase 7's routing APIs — by design, after the core proves out.
+### Swappable — defaults noted, decided at the phase that needs them
+
+| Concern | Default (not a commitment) | Decide at | Seam |
+|---|---|---|---|
+| LLM provider/model | Claude Haiku-class, structured outputs, vision for image import | Phase 3 (benchmark extraction quality/cost then; slice tall images into tiles regardless of vendor) | `services/llm.ts` edge-function module |
+| Geocoding/autocomplete | Nominatim/Photon free tier | Phase 4 (validate autocomplete quality; Mapbox free as fallback) | `services/geocoding.ts` |
+| Map tiles/styles | Free vector tiles (OpenFreeMap/Protomaps-class) on **MapLibre** | Phase 4 (MapLibre itself is semi-locked — the renderer that enables dark styles/offline/web — but it's contained in one Map component) | `components/Map` |
+| Routing / travel-time / places | Google Routes + Places vs Mapbox | Phase 7 (the real cost decision; schema already carries `place_id`/lat/lng) | `services/routing.ts` |
+| Image export mechanism | Client-side `react-native-view-shot` capture | Phase 5 (server-side render is the alternative if share-server needs it) | one export module |
+| Push delivery | Expo push service (+ pg_cron scheduling) | Phase 5 | notification module |
+| State libs | TanStack Query (server) + Zustand (UI) | Now as default; both replaceable, Zustand trivially | — |
+| Flight-status data | none | Phase 9, if ever | — |
+
+Known web-target caveat: drag-reorder is react-native-web's weak spot — the "Move to day…" menu (already required for accessibility) is the web fallback.
+
+**Cost posture (MVP):** every default above is free-tier; LLM at <$0.01/import ⇒ effectively ~$0/month until real usage. First real costs arrive with Phase 7's routing APIs — by design, after the core proves out.
 
 ---
 

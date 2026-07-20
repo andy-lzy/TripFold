@@ -18,8 +18,8 @@ Design complete; **no app code yet — Phase 0 (scaffolding) is the next work**.
 - Maps: **MapLibre** everywhere (native module + maplibre-gl on web), free vector tiles — chosen for custom dark style, offline tiles, web support
 - Supabase: Postgres + Auth (accounts-first) + RLS (checks `trip_members`, never `created_by`) + Realtime (unused until Phase 6) + Edge Functions (LLM calls, share links)
 - TanStack Query (server state, cache-first offline reads), Zustand (UI state)
-- Claude API Haiku-class w/ structured outputs for import; free-tier geocoding for MVP
 - Schema lives in `docs/design/product_design.md` §4 — items are rows with fractional `order_key`, never JSON blobs per day
+- **Reversibility rule (D19)**: only one-way doors are locked (framework, DB/schema/RLS, identity, platform). LLM/geocoding/tiles/routing/push are *defaults behind adapter seams* (`services/*.ts`, one module per external service) — decided at the phase that needs them; don't hard-wire a provider outside its seam
 
 ## Non-negotiable design rules (from Phase 0)
 

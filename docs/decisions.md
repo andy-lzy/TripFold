@@ -24,4 +24,6 @@ One line of context: this log exists so decisions don't get relitigated. Each en
 | D17 | **Universal app strategy**: one Expo codebase → iOS/Android/**web**; web target on from Phase 0; responsive two-pane planning layout in v1.1; no separate Next.js app unless usage demands it | "Web for planning, phone for tracking" is real; share links force a web presence in MVP anyway; Expo makes web near-free | product_design §6 |
 | D18 | **MapLibre for all map surfaces** (native + web) with free vector tiles; Expo dev-builds/prebuild from day one (native modules: MapLibre, later share extension) | Only option covering all three designed needs: custom dark night-map styling, offline tile caching, web support | product_design §6 (stack audit R1/R2) |
 
-Open questions (not yet decided): app naming ("TripFold" vs alternatives); fuzzy-dates UX depth; geocoding provider choice (validate in Phase 4).
+| D19 | **Reversibility principle**: lock only one-way doors now (language/framework, DB + schema + RLS model, identity, platform strategy, data conventions); everything swappable (LLM, geocoding, tiles, routing, push, export mechanism) sits behind a one-module adapter seam with a noted default, decided at the phase that needs it | Decision rigor belongs where replacement is expensive; defaults ≠ commitments | product_design §6 |
+
+Open questions (not yet decided): app naming ("TripFold" vs alternatives); fuzzy-dates UX depth. Deferred-by-design choices live in product_design §6 "Swappable" table with their decide-at phases.
