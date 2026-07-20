@@ -1,98 +1,95 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+import { Redirect } from 'expo-router';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useAuth } from '@/providers/auth-provider';
+import { supabase } from '@/services/supabase';
+import { fonts, palette, radii, spacing } from '@/theme/tokens';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
+/**
+ * Placeholder home: proves the auth gate end-to-end.
+ * Replaced by the trip shelf in Phase 0 step 4.
+ */
+export default function HomeScreen() {
+  const { session, loading } = useAuth();
+
+  if (loading) {
     return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
+      <View style={styles.center}>
+        <ActivityIndicator color={palette.ink} />
+      </View>
     );
   }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+
+  if (!session) return <Redirect href="/sign-in" />;
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
-
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+    <SafeAreaView style={styles.screen}>
+      <View style={styles.body}>
+        <Text style={styles.title}>Your trips</Text>
+        <Text style={styles.meta}>SIGNED IN AS {session.user.email?.toUpperCase()}</Text>
+        <Text style={styles.placeholder}>
+          The trip shelf lands here next — magazine covers, the Now strip, and the archive.
+        </Text>
+        <Pressable style={styles.signOut} onPress={() => supabase.auth.signOut()} hitSlop={8}>
+          <Text style={styles.signOutLabel}>Sign out</Text>
+        </Pressable>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  center: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
+    backgroundColor: palette.cloud,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  screen: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+    backgroundColor: palette.cloud,
+  },
+  body: {
+    flex: 1,
+    padding: spacing.xl,
+    gap: spacing.md,
+    maxWidth: 560,
+    width: '100%',
+    alignSelf: 'center',
   },
   title: {
-    textAlign: 'center',
+    fontFamily: fonts.display,
+    fontSize: 30,
+    fontWeight: '600',
+    color: palette.ink,
+    marginTop: spacing.xl,
   },
-  code: {
-    textTransform: 'uppercase',
+  meta: {
+    fontFamily: fonts.mono,
+    fontSize: 10,
+    letterSpacing: 1.4,
+    color: palette.muted,
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  placeholder: {
+    fontSize: 14,
+    color: palette.muted,
+    lineHeight: 21,
+    marginTop: spacing.lg,
+  },
+  signOut: {
+    marginTop: 'auto',
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: palette.line,
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    backgroundColor: palette.card,
+  },
+  signOutLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: palette.ink,
   },
 });
