@@ -211,20 +211,25 @@ The *visual* side of collaboration is likewise pre-designed — ambient presence
 
 ---
 
-## 6. Tech Stack
+## 6. Tech Stack (audited 2026-07-19 against phases 0–9; revisions R1/R2 below)
+
+### Platform strategy: universal app ("web for planning, phone for tracking")
+One Expo codebase, three targets — **iOS, Android, web** — via Expo Router. The web target is enabled from Phase 0 (near-free); MVP ships mobile-first; a **responsive two-pane planning layout** for wide screens (day list left, detail right) is an explicit v1.1 deliverable. Web presence is mandatory in MVP anyway: share links open in browsers (a public web route rendering the read-only trip). A separate Next.js web app is deliberately *not* built — revisit only if usage shows heavy desktop planning that react-native-web can't serve.
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Mobile app | **Expo (React Native) + TypeScript**, Expo Router | Mobile-first (decided). Expo's web output gives a usable laptop-planning version of the same code for free. |
+| App | **Expo (React Native) + TypeScript**, Expo Router, **dev builds / prebuild from day one** (R2) | Not Expo Go: MapLibre and the v1.1 share extension need native modules. Universal targets: iOS / Android / web. |
 | Server state | TanStack Query | Cache-first reads = free offline viewing. |
-| Local/UI state | Zustand (or Context for small bits) | Lighter than the v1 four-context setup. |
-| Backend | **Supabase** (Postgres, Auth, RLS, Realtime, Storage) | Most v1-style Express CRUD disappears — the app talks to Supabase directly under RLS. |
-| Server-side logic | Supabase Edge Functions | Only for what must be server-side: LLM calls (API key secrecy), share-link resolution, later email import + optimizer. |
-| LLM | Claude API, Haiku-class model, structured outputs | Paste-to-plan / generate-draft. Frontier model not needed for extraction. |
-| Maps (MVP) | Expo maps component + free geocoding (Nominatim/Photon) or Mapbox free tier | Autocomplete + pins only. |
-| Maps (optimizer, later) | Google Places + Routes/Distance Matrix, or Mapbox equivalents | The real cost center; deferred with schema already prepared (`place_id`, lat/lng). |
+| Local/UI state | Zustand | Lighter than the v1 four-context setup. |
+| Backend | **Supabase** (Postgres, Auth, RLS, Realtime, Storage, **pg_cron**) | App talks to Supabase directly under RLS (membership-based). pg_cron drives v1.1 scheduled notifications. |
+| Server-side logic | Supabase Edge Functions | LLM calls (key secrecy), share-link token resolution, later email import + optimizer. Import pipeline must **slice tall itinerary images into tiles** before the vision call (long screenshots exceed model image limits). |
+| LLM | Claude API, Haiku-class, structured outputs; **vision-capable for image import** | Import-to-plan text + images. Frontier model not needed for extraction. |
+| Maps | **MapLibre** (native module on iOS/Android, maplibre-gl on web) + free vector tiles (R1) | One choice serves everything designed: custom style JSON = the dark night-map route screen; offline tile caching = mid-trip; works on the web target. Replaces "Expo maps" from the original draft, which fails all three. |
+| Geocoding (MVP) | Free tier (Nominatim/Photon or Mapbox free) | Autocomplete + pins only; validate quality in Phase 4 (open question #3). |
+| Routing/Places (Phase 7) | Google Places + Routes/Distance Matrix, or Mapbox equivalents | The real cost center; deferred; schema ready (`place_id`, lat/lng). |
+| Utility libs | `fractional-indexing` (order keys) · `tz-lookup` + date-fns-tz (TZ policy) · `react-native-view-shot` (image export: client-side capture of styled views — same components as the app, perfect fidelity, zero server cost) · reanimated + gesture-handler (drag) | Drag-reorder on the web target is a known react-native-web weak spot — the "Move to day…" menu (already required for accessibility) is the web fallback. |
 
-**Cost posture (MVP):** Supabase free tier + Expo free + LLM at <$0.01/import + free-tier geocoding ⇒ effectively ~$0/month until real usage. First real costs arrive with the day optimizer's maps APIs — by design, after the core proves out.
+**Cost posture (MVP):** Supabase free tier + Expo free + LLM at <$0.01/import + free-tier geocoding + free map tiles ⇒ effectively ~$0/month until real usage. First real costs arrive with Phase 7's routing APIs — by design, after the core proves out.
 
 ---
 

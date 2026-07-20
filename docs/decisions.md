@@ -21,4 +21,7 @@ One line of context: this log exists so decisions don't get relitigated. Each en
 | D15 | **Collab-lite in v1.1** (suggest-mode links, paste-the-group-chat); full realtime co-editing stays Phase 6 | Contribution-without-install is the gap Wanderlog can't match; co-editing alone demonstrably doesn't win the market | roadmap §Scope decisions |
 | D16 | **Named non-goals**: OTA/price features; flight-status alerts (for now); expense splitting (for now) | Focus; each has an entrenched owner (OTAs, Flighty, Splitwise) | positioning.md |
 
-Open questions (not yet decided): app naming ("TripFold" vs alternatives); fuzzy-dates UX depth; geocoding provider choice (validate in Phase 3/4).
+| D17 | **Universal app strategy**: one Expo codebase → iOS/Android/**web**; web target on from Phase 0; responsive two-pane planning layout in v1.1; no separate Next.js app unless usage demands it | "Web for planning, phone for tracking" is real; share links force a web presence in MVP anyway; Expo makes web near-free | product_design §6 |
+| D18 | **MapLibre for all map surfaces** (native + web) with free vector tiles; Expo dev-builds/prebuild from day one (native modules: MapLibre, later share extension) | Only option covering all three designed needs: custom dark night-map styling, offline tile caching, web support | product_design §6 (stack audit R1/R2) |
+
+Open questions (not yet decided): app naming ("TripFold" vs alternatives); fuzzy-dates UX depth; geocoding provider choice (validate in Phase 4).

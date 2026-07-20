@@ -14,7 +14,8 @@ Design complete; **no app code yet — Phase 0 (scaffolding) is the next work**.
 
 ## Stack (decided — don't relitigate; see docs/decisions.md)
 
-- Expo (React Native) + TypeScript, Expo Router; mobile-first, Expo web as bonus
+- Expo (React Native) + TypeScript, Expo Router; **universal app** — iOS/Android/web targets from Phase 0 ("web for planning, phone for tracking"); **dev builds/prebuild, not Expo Go** (native modules: MapLibre, share extension)
+- Maps: **MapLibre** everywhere (native module + maplibre-gl on web), free vector tiles — chosen for custom dark style, offline tiles, web support
 - Supabase: Postgres + Auth (accounts-first) + RLS (checks `trip_members`, never `created_by`) + Realtime (unused until Phase 6) + Edge Functions (LLM calls, share links)
 - TanStack Query (server state, cache-first offline reads), Zustand (UI state)
 - Claude API Haiku-class w/ structured outputs for import; free-tier geocoding for MVP
