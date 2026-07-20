@@ -28,8 +28,10 @@ export const supabase = createClient(url, key, {
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: Platform.OS === 'web',
-    // PKCE everywhere: on native, magic links deep-link back with a ?code=
-    // that AuthProvider exchanges; on web, detectSessionInUrl handles it.
-    flowType: 'pkce',
+    // Web uses the implicit flow so a magic link works in ANY browser (tokens
+    // ride in the URL fragment; PKCE links only complete in the browser that
+    // requested them, which breaks request-on-laptop/click-in-other-browser).
+    // Native keeps PKCE: the deep link's ?code= is exchanged by AuthProvider.
+    flowType: Platform.OS === 'web' ? 'implicit' : 'pkce',
   },
 });
