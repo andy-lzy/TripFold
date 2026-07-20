@@ -1,0 +1,1039 @@
+<meta charset="utf-8">
+<title>TripFold — UI/UX Direction</title>
+<style>
+  :root {
+    --page-bg: #faf9f7;
+    --page-card: #ffffff;
+    --page-ink: #131a2a;
+    --page-muted: #5f6673;
+    --page-line: #e7e5e0;
+    --accent: #ff5a3c;
+    --accent-soft: #ffece7;
+    --teal: #17a08c;
+    --teal-soft: #e0f3ef;
+    --gold: #e59f35;
+    --gold-soft: #faf0da;
+    --night: #0b1220;
+    --app-bg: #fafaf8;
+    --app-card: #ffffff;
+    --app-ink: #141b2d;
+    --app-muted: #6d7484;
+    --app-line: #ebe9e4;
+    --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --serif: "Iowan Old Style", Georgia, "Times New Roman", serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page-bg: #0d1322; --page-card: #161e33; --page-ink: #edeff4;
+      --page-muted: #99a1b3; --page-line: #253052;
+      --accent-soft: #3b241d; --teal-soft: #123029; --gold-soft: #342c18;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page-bg: #0d1322; --page-card: #161e33; --page-ink: #edeff4;
+    --page-muted: #99a1b3; --page-line: #253052;
+    --accent-soft: #3b241d; --teal-soft: #123029; --gold-soft: #342c18;
+  }
+  :root[data-theme="light"] {
+    --page-bg: #faf9f7; --page-card: #ffffff; --page-ink: #131a2a;
+    --page-muted: #5f6673; --page-line: #e7e5e0;
+    --accent-soft: #ffece7; --teal-soft: #e0f3ef; --gold-soft: #faf0da;
+  }
+
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background: var(--page-bg); color: var(--page-ink);
+    font-family: var(--sans); line-height: 1.55; padding: 0 24px 96px;
+  }
+  .wrap { max-width: 1140px; margin: 0 auto; }
+
+  .masthead { padding: 72px 0 16px; max-width: 760px; }
+  .eyebrow {
+    font-family: var(--mono); font-size: 12px; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--accent);
+  }
+  h1 {
+    font-family: var(--serif); font-size: clamp(38px, 5.4vw, 58px);
+    line-height: 1.04; letter-spacing: -0.015em; font-weight: 650;
+    margin: 16px 0 18px; text-wrap: balance;
+  }
+  .lede { font-size: 17px; color: var(--page-muted); max-width: 62ch; }
+  .lede strong { color: var(--page-ink); font-weight: 600; }
+
+  section { margin-top: 88px; }
+  h2 {
+    font-family: var(--serif); font-size: 30px; font-weight: 650;
+    letter-spacing: -0.01em; margin-bottom: 8px; text-wrap: balance;
+  }
+  .sec-note { color: var(--page-muted); max-width: 66ch; margin-bottom: 32px; }
+  .sec-note a { color: inherit; }
+
+  /* research cards */
+  .evidence { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+  .ev {
+    background: var(--page-card); border: 1px solid var(--page-line);
+    border-radius: 16px; padding: 20px 20px 16px;
+  }
+  .ev .src { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--page-muted); }
+  .ev h3 { font-size: 16px; margin: 8px 0 6px; }
+  .ev p { font-size: 13.5px; color: var(--page-muted); }
+  .ev .take { margin-top: 10px; font-size: 13px; font-weight: 650; color: var(--accent); }
+
+  /* gallery */
+  .gallery { display: flex; flex-wrap: wrap; gap: 48px 36px; justify-content: center; align-items: flex-start; }
+  .shot { width: 312px; display: flex; flex-direction: column; gap: 18px; }
+  .caption h3 { font-size: 16px; margin-bottom: 6px; }
+  .caption h3 span {
+    font-family: var(--mono); font-size: 11px; color: var(--accent);
+    letter-spacing: .1em; display: block; margin-bottom: 4px;
+  }
+  .caption ul { padding-left: 18px; font-size: 13.5px; color: var(--page-muted); display: grid; gap: 5px; }
+  .caption b { color: var(--page-ink); }
+
+  .phone {
+    width: 300px; margin: 0 auto; background: #0a0c12; border-radius: 46px; padding: 9px;
+    box-shadow: 0 28px 56px -22px rgba(10,15,30,.5), 0 2px 6px rgba(10,15,30,.2);
+  }
+  .screen {
+    background: var(--app-bg); border-radius: 38px; height: 636px; overflow: hidden;
+    position: relative; display: flex; flex-direction: column;
+    color: var(--app-ink); font-size: 13px;
+  }
+  .screen.dark { background: var(--night); color: #e9edf6; }
+  .sbar { display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 24px 2px; font-size: 11.5px; font-weight: 600; position: relative; z-index: 5; }
+  .sbar .pods { display: flex; gap: 4px; }
+  .sbar .pods i { display: inline-block; height: 8px; border-radius: 2px; background: currentColor; }
+  .sbar .pods i:nth-child(1){width:14px;opacity:.9}
+  .sbar .pods i:nth-child(2){width:12px;opacity:.55}
+  .sbar .pods i:nth-child(3){width:20px;border-radius:3px;opacity:.8}
+  .sbar.onart { color: #fff; }
+  .homedot { position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%);
+    width: 110px; height: 4px; border-radius: 4px; background: rgba(20,28,50,.28); z-index: 6; }
+  .screen.dark .homedot { background: rgba(255,255,255,.3); }
+
+  .scroll { flex: 1; overflow: hidden; padding: 0 14px; }
+  .applabel { font-family: var(--mono); font-size: 10px; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--app-muted); padding: 16px 6px 8px; }
+
+  /* grain overlay for art */
+  .grain::before {
+    content: ""; position: absolute; inset: 0; opacity: .18; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  }
+
+  /* ------- home / greeting ------- */
+  .greet { padding: 14px 6px 2px; }
+  .greet .date { font-family: var(--mono); font-size: 10px; letter-spacing: .16em; color: var(--app-muted); }
+  .greet h4 { font-family: var(--serif); font-size: 26px; font-weight: 650; letter-spacing: -0.01em; margin-top: 3px; }
+
+  .nowcard {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--app-card); border: 1px solid var(--app-line);
+    border-radius: 18px; padding: 11px 13px; margin: 12px 0 4px;
+    box-shadow: 0 10px 24px -14px rgba(20,30,60,.35);
+  }
+  .ring { width: 46px; height: 46px; border-radius: 50%; flex: none;
+    background: conic-gradient(var(--accent) 0 120deg, #eee9e2 120deg 360deg);
+    display: flex; align-items: center; justify-content: center; }
+  .ring i { width: 34px; height: 34px; border-radius: 50%; background: var(--app-card);
+    display: flex; align-items: center; justify-content: center;
+    font-style: normal; font-family: var(--mono); font-size: 10px; font-weight: 700; }
+  .nowcard .mid { flex: 1; min-width: 0; }
+  .nowcard h5 { font-size: 14.5px; font-weight: 700; }
+  .nowcard p { font-family: var(--mono); font-size: 10.5px; color: var(--app-muted); margin-top: 2px; }
+  .nowcard p b { color: var(--accent); font-weight: 700; }
+
+  /* magazine trip cards */
+  .cover {
+    border-radius: 22px; overflow: hidden; position: relative; color: #fff;
+    margin-bottom: 14px; height: 168px;
+    box-shadow: 0 14px 30px -16px rgba(20,30,60,.45);
+  }
+  .cover .art { position: absolute; inset: 0; }
+  .art.lisbon {
+    background:
+      radial-gradient(circle at 78% 24%, rgba(255,236,180,.9) 0 7%, transparent 11%),
+      linear-gradient(178deg, #2e7ea3 0%, #57b3c4 46%, #f0b27b 72%, #d97b52 100%);
+  }
+  .art.lisbon::after { content:""; position:absolute; left:0; right:0; bottom:0; height:34%;
+    background: linear-gradient(180deg, transparent, rgba(120,50,30,.35)),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.10) 0 3px, transparent 3px 30px); }
+  .art.iceland {
+    background:
+      radial-gradient(ellipse 60% 90% at 30% -10%, rgba(64,255,190,.35), transparent 60%),
+      radial-gradient(ellipse 50% 80% at 68% -5%, rgba(120,180,255,.28), transparent 55%),
+      linear-gradient(180deg, #06101f 0%, #0a2233 62%, #123c40 100%);
+  }
+  .art.iceland::after { content:""; position:absolute; left:-10%; right:-10%; bottom:-4px; height:38%;
+    background: radial-gradient(80% 130% at 50% 130%, #0c1826 60%, transparent 61%); }
+  .art.tokyo {
+    background:
+      radial-gradient(circle at 26% 34%, rgba(255,214,170,.95) 0 8%, transparent 13%),
+      linear-gradient(174deg, #33265c 0%, #7a3b78 38%, #d95f78 66%, #f2a35e 100%);
+  }
+  .art.tokyo::after { content:""; position:absolute; left:0; right:0; bottom:0; height:30%;
+    background: linear-gradient(0deg, rgba(30,18,50,.55), transparent),
+      repeating-linear-gradient(90deg, rgba(20,12,40,.5) 0 14px, transparent 14px 22px, rgba(20,12,40,.35) 22px 34px, transparent 34px 48px); }
+  .art.kyoto {
+    background:
+      radial-gradient(circle at 74% 30%, rgba(255,226,160,.9) 0 6%, transparent 10%),
+      linear-gradient(176deg, #8c2f3f 0%, #c04a3e 45%, #e08a4e 78%, #f3c078 100%);
+  }
+  .art.kyoto::after { content:""; position:absolute; left:0; right:0; bottom:0; height:26%;
+    background: linear-gradient(0deg, rgba(60,15,25,.5), transparent); }
+
+  .cover .veil { position: absolute; inset: 55% 0 0; background: linear-gradient(transparent, rgba(8,10,22,.78)); }
+  .cover .title { position: absolute; left: 16px; right: 16px; bottom: 12px; }
+  .cover .title h5 { font-family: var(--serif); font-size: 22px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.1; }
+  .cover .title p { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; opacity: .9; margin-top: 4px; }
+  .glass {
+    background: rgba(16,20,34,.42);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,.22);
+    color: #fff; border-radius: 999px;
+  }
+  .cover .chip { position: absolute; top: 12px; left: 12px; font-family: var(--mono);
+    font-size: 10px; letter-spacing: .08em; padding: 5px 11px; font-weight: 600; }
+  .cover .party { position: absolute; top: 10px; right: 12px; display: flex; }
+  .party i { width: 23px; height: 23px; border-radius: 50%; border: 2px solid rgba(255,255,255,.9);
+    margin-left: -7px; font-style: normal; font-size: 9px; font-weight: 700; color: #fff;
+    display: flex; align-items: center; justify-content: center; }
+  .party i:nth-child(1){background:#d96f5c;margin-left:0}
+  .party i:nth-child(2){background:#3f7fae}
+  .party i:nth-child(3){background:#7b6bb5}
+
+  .pastgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pasttile { border-radius: 16px; overflow: hidden; position: relative; height: 76px; color: #fff; filter: saturate(.55); }
+  .pasttile .veil { position: absolute; inset: 30% 0 0; background: linear-gradient(transparent, rgba(8,10,22,.8)); }
+  .pasttile h6 { position: absolute; left: 10px; bottom: 7px; font-size: 12px; font-weight: 700; }
+  .pasttile p { position: absolute; left: 10px; bottom: 22px; font-family: var(--mono); font-size: 8.5px; letter-spacing: .1em; opacity: .85; }
+  .tile-seoul { background: linear-gradient(160deg, #4a5f8a, #a06b7e 70%, #d9986a); }
+  .tile-nyc { background: linear-gradient(165deg, #2c3a52, #6a7c96 60%, #c9a15e); }
+
+  .fab { position: absolute; right: 16px; bottom: 26px; background: var(--app-ink); color: #fff;
+    border-radius: 999px; padding: 13px 20px; font-size: 13.5px; font-weight: 700;
+    box-shadow: 0 12px 24px -8px rgba(20,27,45,.5); z-index: 5; }
+  .fab em { font-style: normal; color: #ffb4a4; }
+
+  /* ------- trip hero screen ------- */
+  .hero { position: relative; height: 190px; flex: none; color: #fff; }
+  .hero .art { position: absolute; inset: 0; }
+  .hero .veil { position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, rgba(8,10,22,.72)); }
+  .hero .navbtn { position: absolute; top: 44px; width: 30px; height: 30px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .hero .navbtn.l { left: 14px; } .hero .navbtn.r { right: 14px; }
+  .hero .htitle { position: absolute; left: 18px; right: 18px; bottom: 36px; }
+  .hero .htitle h4 { font-family: var(--serif); font-size: 27px; font-weight: 650; letter-spacing: -0.01em; }
+  .hero .stats { position: absolute; left: 18px; bottom: 12px; display: flex; gap: 6px; }
+  .hero .stats span { font-family: var(--mono); font-size: 9px; letter-spacing: .08em; padding: 4px 10px; }
+
+  .seg { display: flex; background: #eeece6; border-radius: 12px; padding: 3px;
+    margin: 12px 18px 4px; font-size: 12px; font-weight: 600; }
+  .seg span { flex: 1; text-align: center; padding: 7px 0; border-radius: 9px; color: var(--app-muted); }
+  .seg .on { background: var(--app-card); color: var(--app-ink); box-shadow: 0 2px 6px rgba(20,30,60,.12); }
+
+  .days { position: relative; padding: 10px 4px 0 26px; }
+  .days::before { content:""; position:absolute; left:12px; top:16px; bottom:12px; width:2px;
+    background: var(--app-line); border-radius:2px; }
+  .daycard { background: var(--app-card); border: 1px solid var(--app-line);
+    border-radius: 16px; padding: 11px 13px; margin-bottom: 10px; position: relative; }
+  .daycard::before { content:""; position:absolute; left:-18.5px; top:18px; width:9px; height:9px;
+    border-radius:50%; background: var(--app-bg); border: 2.5px solid #bcc2cd; }
+  .daycard.today { border-color: var(--accent); box-shadow: 0 8px 20px -12px rgba(255,90,60,.5); }
+  .daycard.today::before { border-color: var(--accent); background: var(--accent); }
+  .dayhead { display: flex; align-items: baseline; gap: 8px; }
+  .dayhead b { font-family: var(--mono); font-size: 10.5px; color: var(--app-muted); }
+  .dayhead h6 { font-size: 14px; font-weight: 700; flex: 1; }
+  .dayhead .wx { font-family: var(--mono); font-size: 10px; color: var(--app-muted); }
+  .todaypill { background: var(--accent); color: #fff; font-family: var(--mono);
+    font-size: 9px; letter-spacing: .1em; padding: 2.5px 8px; border-radius: 999px; }
+  .dots { display: flex; align-items: center; gap: 5px; margin-top: 8px; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; }
+  .dots span { font-size: 11px; color: var(--app-muted); margin-left: 4px; }
+  .c-eat{background:#e8823f}.c-see{background:#4a7fd4}.c-trn{background:#8a6fd1}
+  .c-sty{background:#4aa860}.c-evt{background:#d45f9e}.c-flt{background:#3fa3c9}
+
+  /* ------- day rail ------- */
+  .mapstrip { position: relative; border-radius: 18px; overflow: hidden; height: 86px; margin: 10px 4px 4px;
+    background:
+      radial-gradient(circle at 80% 20%, rgba(64,120,255,.18), transparent 45%),
+      linear-gradient(120deg, #0c1424, #101d33 60%, #0d1a2b);
+  }
+  .mapstrip .grid { position: absolute; inset: 0;
+    background:
+      repeating-linear-gradient(90deg, rgba(140,170,220,.08) 0 1px, transparent 1px 34px),
+      repeating-linear-gradient(0deg, rgba(140,170,220,.08) 0 1px, transparent 1px 26px); }
+  .mapstrip svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .mapstrip .label { position: absolute; left: 12px; bottom: 9px; color: #dfe7f5;
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: .1em; }
+  .mapstrip .open { position: absolute; right: 10px; top: 9px; font-family: var(--mono);
+    font-size: 9px; padding: 4px 10px; letter-spacing: .08em; }
+
+  .itemrail { padding: 6px 4px 0; }
+  .item { display: flex; gap: 10px; align-items: flex-start; background: var(--app-card);
+    border: 1px solid var(--app-line); border-radius: 15px; padding: 10px 12px; }
+  .item .t { font-family: var(--mono); font-size: 10.5px; color: var(--app-muted);
+    width: 36px; flex: none; padding-top: 3px; }
+  .item .cat { width: 8px; height: 8px; border-radius: 50%; flex: none; margin-top: 6px; }
+  .item .body { flex: 1; min-width: 0; }
+  .item h6 { font-size: 13.5px; font-weight: 650; }
+  .item p { font-size: 11.5px; color: var(--app-muted); margin-top: 1px; }
+  .leg { display: flex; align-items: center; gap: 8px; padding: 3px 0 3px 56px;
+    color: var(--app-muted); font-size: 10px; font-family: var(--mono); }
+  .leg::before { content:""; width:2px; height:16px; margin-left:-32px;
+    background: repeating-linear-gradient(180deg,#c6cbd5 0 3px, transparent 3px 6px); }
+
+  .pass { background: var(--app-card); border: 1px solid var(--app-line); border-radius: 16px;
+    margin: 6px 0; position: relative; box-shadow: 0 8px 20px -12px rgba(20,30,60,.35); overflow: hidden; }
+  .pass .top { padding: 11px 14px 9px; }
+  .pass .route { display: flex; align-items: center; gap: 10px; }
+  .pass .route b { font-size: 19px; font-weight: 800; font-family: var(--mono); }
+  .pass .route .dash { flex: 1; height: 2px; position: relative;
+    background: repeating-linear-gradient(90deg,#c8ccd6 0 5px, transparent 5px 9px); }
+  .pass .route .dash::after { content:""; position:absolute; right:-2px; top:-3.5px;
+    border-left:8px solid #c8ccd6; border-top:4.5px solid transparent; border-bottom:4.5px solid transparent; }
+  .pass .sub { font-size: 11px; color: var(--app-muted); margin-top: 3px; }
+  .perf { border-top: 2px dashed #d8dbe1; position: relative; margin: 0 -1px; }
+  .perf::before, .perf::after { content:""; position:absolute; top:-8px; width:16px; height:16px;
+    border-radius:50%; background: var(--app-bg); }
+  .perf::before{left:-9px} .perf::after{right:-9px}
+  .pass .stub2 { display:flex; align-items:center; justify-content:space-between; padding:9px 14px 11px; gap:8px; }
+  .pass .conf { font-family: var(--mono); font-size: 11px; color: var(--app-muted); }
+  .pass .conf b { color: var(--app-ink); font-size: 12.5px; letter-spacing: .08em; }
+  .status { font-family: var(--mono); font-size: 9.5px; letter-spacing: .09em;
+    padding: 3.5px 9px; border-radius: 999px; font-weight: 700; }
+  .status.ok { background: var(--teal-soft); color: var(--teal); }
+  .status.warn { background: var(--gold-soft); color: #a8721e; }
+
+  .addbar { display: flex; gap: 8px; padding: 10px 14px 14px; }
+  .addbar span { flex: 1; text-align: center; padding: 11px 0; border-radius: 13px;
+    font-size: 12.5px; font-weight: 700; }
+  .addbar .primary { background: var(--app-ink); color: #fff; }
+  .addbar .ai { background: linear-gradient(120deg, #ff5a3c, #ff8a5c); color: #fff; }
+
+  /* ------- dark route map screen ------- */
+  .bigmap { position: absolute; inset: 0; }
+  .bigmap .grid { position: absolute; inset: 0;
+    background:
+      repeating-linear-gradient(90deg, rgba(140,170,220,.07) 0 1px, transparent 1px 42px),
+      repeating-linear-gradient(0deg, rgba(140,170,220,.07) 0 1px, transparent 1px 34px); }
+  .bigmap .river { position: absolute; left: -20%; right: -10%; top: 34%; height: 44px;
+    background: rgba(70,120,200,.16); transform: rotate(-9deg); border-radius: 40px; }
+  .bigmap .park { position: absolute; left: 58%; top: 12%; width: 110px; height: 84px;
+    background: rgba(60,180,140,.12); border-radius: 42% 58% 55% 45%; }
+  .bigmap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .stopdot { position: absolute; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--accent); color: #fff; font-family: var(--mono); font-size: 10px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 0 5px rgba(255,90,60,.25), 0 0 18px rgba(255,90,60,.6); }
+  .maphead { position: absolute; top: 44px; left: 14px; right: 14px; display: flex;
+    align-items: center; justify-content: space-between; z-index: 4; }
+  .maphead .pillt { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; padding: 7px 14px; }
+  .mapsheet { position: absolute; left: 10px; right: 10px; bottom: 18px; z-index: 4;
+    background: rgba(16,22,38,.78); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,.14); border-radius: 20px; padding: 13px 14px; color: #e9edf6; }
+  .mapsheet h6 { font-size: 13.5px; font-weight: 700; }
+  .mapsheet .sum { font-family: var(--mono); font-size: 10px; color: #9fb0cc; margin-top: 2px; }
+  .stopline { display: flex; align-items: center; gap: 8px; margin-top: 9px; font-size: 11.5px; }
+  .stopline i { width: 16px; height: 16px; border-radius: 50%; background: rgba(255,90,60,.9);
+    color:#fff; font-style: normal; font-family: var(--mono); font-size: 8.5px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; flex: none; }
+  .stopline em { font-style: normal; margin-left: auto; font-family: var(--mono); font-size: 9px; color: #9fb0cc; }
+  .optimize { margin-top: 11px; text-align: center; border-radius: 12px; padding: 10px 0;
+    background: linear-gradient(120deg, #ff5a3c, #ff8a5c); color: #fff; font-size: 12.5px; font-weight: 750; }
+  .optimize small { font-family: var(--mono); font-size: 8.5px; opacity: .9; font-weight: 500; }
+
+  /* ------- bookings ------- */
+  .backrow { display: flex; align-items: center; gap: 10px; padding: 10px 18px 6px; }
+  .chev { width: 28px; height: 28px; border-radius: 50%; background: var(--app-card);
+    border: 1px solid var(--app-line); display: flex; align-items: center; justify-content: center;
+    font-size: 14px; color: var(--app-muted); }
+  .backrow h4 { font-family: var(--serif); font-size: 19px; font-weight: 650; flex: 1; }
+  .filters { display: flex; gap: 6px; padding: 8px 18px 4px; flex-wrap: wrap; }
+  .filters span { font-size: 11px; font-weight: 650; padding: 5px 12px; border-radius: 999px;
+    background: var(--app-card); border: 1px solid var(--app-line); color: var(--app-muted); }
+  .filters .on { background: var(--app-ink); border-color: var(--app-ink); color: #fff; }
+  .stub { display: flex; background: var(--app-card); border: 1px solid var(--app-line);
+    border-radius: 16px; margin-bottom: 10px; overflow: hidden; }
+  .stub .edge { width: 56px; flex: none; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 3px; border-right: 2px dashed #d8dbe1; padding: 10px 4px; position: relative; }
+  .stub .edge::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; }
+  .stub.k-flt .edge::before{background:#3fa3c9} .stub.k-sty .edge::before{background:#4aa860}
+  .stub.k-trn .edge::before{background:#8a6fd1} .stub.k-evt .edge::before{background:#d45f9e}
+  .stub .edge .k { font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: .08em; color: var(--app-muted); }
+  .stub .edge .d { font-family: var(--mono); font-size: 10px; color: var(--app-ink); font-weight: 700; text-align: center; line-height: 1.25; }
+  .stub .main { flex: 1; padding: 10px 12px; min-width: 0; }
+  .stub h6 { font-size: 13px; font-weight: 700; }
+  .stub .line { font-family: var(--mono); font-size: 10.5px; color: var(--app-muted); margin-top: 2px; }
+  .stub .foot { display: flex; align-items: center; justify-content: space-between; margin-top: 7px; gap: 6px; }
+  .nudge { font-size: 10px; color: #a8721e; font-weight: 650; }
+
+  /* ------- share ------- */
+  .dim { position: absolute; inset: 0; background: rgba(10,14,26,.5); z-index: 3; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4;
+    background: var(--app-bg); border-radius: 26px 26px 38px 38px; padding: 14px 16px 30px;
+    box-shadow: 0 -12px 40px rgba(10,15,30,.35); }
+  .grab { width: 40px; height: 4px; background: #c9cdd6; border-radius: 4px; margin: 0 auto 12px; }
+  .sheet h5 { font-family: var(--serif); font-size: 19px; font-weight: 650; margin-bottom: 12px; }
+  .linkcard { display: flex; align-items: center; gap: 10px; background: var(--app-card);
+    border: 1px solid var(--app-line); border-radius: 14px; padding: 11px 12px; margin-bottom: 10px; }
+  .linkcard .url { flex: 1; font-family: var(--mono); font-size: 11.5px; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .copybtn { background: var(--app-ink); color: #fff; font-size: 11px; font-weight: 700;
+    padding: 7px 14px; border-radius: 999px; flex: none; }
+  .togglerow { display: flex; align-items: center; justify-content: space-between;
+    background: var(--app-card); border: 1px solid var(--app-line); border-radius: 13px;
+    padding: 10px 12px; margin-bottom: 8px; font-size: 12.5px; font-weight: 600; gap: 8px; }
+  .togglerow small { display: block; font-weight: 500; font-size: 10.5px; color: var(--app-muted); }
+  .switch { width: 40px; height: 24px; border-radius: 999px; background: var(--teal); position: relative; flex: none; }
+  .switch::after { content:""; position:absolute; right:2.5px; top:2.5px; width:19px; height:19px;
+    border-radius:50%; background:#fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+  .switch.off { background: #cdd1da; } .switch.off::after { right:auto; left:2.5px; }
+  .memberrow { display: flex; align-items: center; gap: 10px; padding: 8px 4px; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(140deg, #ffb199, #ff5a3c); }
+  .avatar.b { background: linear-gradient(140deg, #7fb0d8, #3f7fae); }
+  .memberrow h6 { font-size: 13px; flex: 1; }
+  .rolechip { font-family: var(--mono); font-size: 9.5px; letter-spacing: .08em;
+    padding: 3px 9px; border-radius: 999px; background: #edeee9; color: var(--app-muted); }
+  .invite { margin-top: 8px; text-align: center; background: linear-gradient(120deg, #ff5a3c, #ff8a5c);
+    color: #fff; padding: 12px 0; border-radius: 13px; font-size: 13px; font-weight: 750; }
+  .invite small { font-family: var(--mono); font-size: 9px; opacity: .9; font-weight: 500; }
+
+  /* booking checklist */
+  .progressrow { display: flex; align-items: center; gap: 10px; padding: 4px 18px 2px; }
+  .progressrow .n { font-family: var(--mono); font-size: 10.5px; color: var(--app-muted); letter-spacing: .08em; }
+  .pbar { flex: 1; height: 6px; border-radius: 6px; background: #e9e7e1; overflow: hidden; }
+  .pbar i { display: block; height: 100%; width: 71%; border-radius: 6px;
+    background: linear-gradient(90deg, var(--teal), #35c2ab); }
+  .need { display: flex; align-items: center; gap: 10px;
+    border: 1.5px dashed #dcc48e; background: var(--gold-soft);
+    border-radius: 15px; padding: 10px 12px; margin-bottom: 9px; }
+  .need .k { font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: .08em;
+    padding: 3px 7px; border-radius: 7px; background: rgba(255,255,255,.7); color: #8a6420; flex: none; }
+  .need .body { flex: 1; min-width: 0; }
+  .need h6 { font-size: 13px; font-weight: 700; }
+  .need p { font-family: var(--mono); font-size: 9.5px; color: #8a6420; margin-top: 2px; }
+  .need .go { background: var(--app-ink); color: #fff; font-size: 11px; font-weight: 700;
+    padding: 7px 13px; border-radius: 999px; flex: none; }
+  .need.opt { border-color: #d3d5cf; background: #f4f4ef; }
+  .need.opt .k { color: var(--app-muted); }
+  .need.opt p { color: var(--app-muted); }
+  .need.opt .go { background: transparent; border: 1.5px solid #c9cdc6; color: var(--app-muted); }
+
+  /* booking detail sheet */
+  .dtitle { padding: 4px 20px 0; }
+  .dtitle h4 { font-family: var(--serif); font-size: 23px; font-weight: 650; letter-spacing: -0.01em; }
+  .dtitle p { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; color: var(--app-muted); margin-top: 3px; }
+  .blk { background: var(--app-card); border: 1px solid var(--app-line);
+    border-radius: 16px; padding: 12px 14px; margin: 0 4px 10px; }
+  .blk .lbl { font-family: var(--mono); font-size: 9px; letter-spacing: .14em;
+    color: var(--app-muted); margin-bottom: 8px; }
+  .when2 { display: flex; align-items: center; gap: 10px; }
+  .when2 .col { flex: 1; }
+  .when2 .col b { display: block; font-size: 14.5px; font-weight: 750; }
+  .when2 .col span { font-family: var(--mono); font-size: 10px; color: var(--app-muted); }
+  .when2 .arr { color: #c8ccd6; font-size: 16px; flex: none; }
+  .when2 .nts { font-family: var(--mono); font-size: 9.5px; color: var(--app-muted);
+    background: #f0f0ea; border-radius: 999px; padding: 3px 9px; flex: none; }
+  .where { display: flex; gap: 10px; align-items: center; }
+  .where .addr { flex: 1; font-size: 12.5px; color: var(--app-ink); line-height: 1.4; }
+  .where .addr small { display: block; color: var(--app-muted); font-size: 11px; }
+  .minimap { width: 74px; height: 54px; border-radius: 10px; flex: none; position: relative; overflow: hidden;
+    background: linear-gradient(130deg, #0d1626, #14233a); }
+  .minimap::before { content: ""; position: absolute; inset: 0;
+    background: repeating-linear-gradient(90deg, rgba(140,170,220,.1) 0 1px, transparent 1px 14px),
+      repeating-linear-gradient(0deg, rgba(140,170,220,.1) 0 1px, transparent 1px 12px); }
+  .minimap::after { content: ""; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px;
+    margin: -5px 0 0 -5px; border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 0 4px rgba(255,90,60,.3), 0 0 12px rgba(255,90,60,.7); }
+  .proofrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .proofrow .conf { font-family: var(--mono); font-size: 11px; color: var(--app-muted); }
+  .proofrow .conf b { color: var(--app-ink); font-size: 13px; letter-spacing: .08em; }
+  .attach { display: inline-flex; align-items: center; gap: 6px; margin-top: 9px;
+    font-family: var(--mono); font-size: 9.5px; color: var(--app-muted);
+    background: #f0f0ea; border-radius: 999px; padding: 4px 11px; }
+  .actionrow { display: flex; gap: 8px; margin: 2px 4px 10px; }
+  .actionrow span { flex: 1; text-align: center; background: var(--app-card);
+    border: 1px solid var(--app-line); border-radius: 12px; padding: 9px 0;
+    font-size: 11.5px; font-weight: 700; }
+  .inplan { display: flex; align-items: center; gap: 8px; font-size: 11.5px;
+    color: var(--app-muted); padding: 2px 4px 0; }
+  .inplan i { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); flex: none; }
+
+  /* category coverage */
+  .covsec { margin: 7px 4px 0; }
+  .covhead { display: flex; align-items: baseline; padding: 0 2px 5px; }
+  .covhead .ct { font-family: var(--mono); font-size: 10px; letter-spacing: .14em; color: var(--app-muted); }
+  .covhead .cn { margin-left: auto; font-family: var(--mono); font-size: 9.5px; letter-spacing: .06em; color: var(--teal); font-weight: 700; }
+  .covhead .cn.gap { color: #a8721e; }
+  .nightsbar { display: flex; gap: 3px; margin: 0 2px 8px; }
+  .nightsbar i { flex: 1; height: 13px; border-radius: 4px; background: var(--teal); opacity: .82; }
+  .nightsbar i.gapn { background: var(--gold-soft); border: 1.5px dashed #dcc48e; opacity: 1; }
+  .covrow { display: flex; align-items: center; gap: 9px; background: var(--app-card);
+    border: 1px solid var(--app-line); border-radius: 11px; padding: 6px 10px 6px 13px;
+    margin-bottom: 5px; position: relative; overflow: hidden; }
+  .covrow::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+  .covrow.k-sty::before { background: #4aa860; }
+  .covrow.k-flt::before { background: #3fa3c9; }
+  .covrow.k-trn::before { background: #8a6fd1; }
+  .covrow.k-evt::before { background: #d45f9e; }
+  .covrow.k-car::before { background: #d8a13f; }
+  .covrow .body { flex: 1; min-width: 0; }
+  .covrow h6 { font-size: 12px; font-weight: 700; }
+  .covrow .sub { font-family: var(--mono); font-size: 9px; color: var(--app-muted); margin-top: 1px; }
+  .covrow .ok { color: var(--teal); font-weight: 800; font-size: 14px; flex: none; }
+  .covrow.miss { border: 1.5px dashed #dcc48e; background: var(--gold-soft); }
+  .covrow.miss::before { background: #d8a13f; }
+  .covrow.miss .sub { color: #8a6420; }
+  .addchip { font-size: 10.5px; font-weight: 750; color: #fff; background: var(--app-ink);
+    border-radius: 999px; padding: 5px 12px; flex: none; }
+  .covsec { margin-bottom: 2px; }
+
+  /* collaboration layer */
+  .presence { display: flex; align-items: center; margin-left: auto; }
+  .presence i { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--app-bg);
+    margin-left: -6px; font-style: normal; font-size: 9px; font-weight: 700; color: #fff;
+    display: flex; align-items: center; justify-content: center; position: relative; }
+  .presence i:first-child { margin-left: 0; }
+  .presence .me { background: linear-gradient(140deg, #ffb199, #ff5a3c); }
+  .presence .mk { background: linear-gradient(140deg, #7fb0d8, #3f7fae); }
+  .presence .live::after { content: ""; position: absolute; right: -1px; bottom: -1px;
+    width: 8px; height: 8px; border-radius: 50%; background: #2fbf6b; border: 2px solid var(--app-bg); }
+  .need.claimed { border-style: solid; border-color: #bcd8ea; background: #eef6fb; }
+  .need.claimed .k { background: rgba(255,255,255,.85); color: #3f7fae; }
+  .need.claimed p { color: #3f7fae; }
+  .claimav { width: 26px; height: 26px; border-radius: 50%; flex: none;
+    background: linear-gradient(140deg, #7fb0d8, #3f7fae); color: #fff;
+    font-size: 9.5px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+    border: 2px solid #fff; box-shadow: 0 2px 6px rgba(40,80,120,.3); }
+  .byline { display: inline-flex; align-items: center; gap: 5px; }
+  .byline i { width: 15px; height: 15px; border-radius: 50%; flex: none; font-style: normal;
+    background: linear-gradient(140deg, #7fb0d8, #3f7fae); color: #fff; font-size: 7px;
+    font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .activity { display: flex; align-items: center; gap: 8px; margin: 0 4px 10px;
+    background: var(--app-card); border: 1px solid var(--app-line); border-radius: 13px;
+    padding: 9px 12px; font-size: 11.5px; color: var(--app-muted); }
+  .activity b { color: var(--app-ink); font-weight: 650; }
+  .undo-toast { position: absolute; left: 20px; right: 20px; bottom: 46px; z-index: 5;
+    background: rgba(18,24,40,.92); color: #fff; border-radius: 13px; padding: 10px 14px;
+    display: flex; align-items: center; gap: 8px; font-size: 11.5px;
+    box-shadow: 0 10px 26px rgba(10,15,30,.4); }
+  .undo-toast .u { margin-left: auto; color: #ffa590; font-weight: 750; font-size: 11.5px; }
+
+  /* delta section */
+  .delta { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .d1 { background: var(--page-card); border: 1px solid var(--page-line); border-radius: 16px; padding: 18px 20px; }
+  .d1 h4 { font-size: 14.5px; margin-bottom: 5px; }
+  .d1 p { font-size: 13px; color: var(--page-muted); }
+  .d1 .was { font-family: var(--mono); font-size: 10.5px; color: var(--page-muted);
+    text-transform: uppercase; letter-spacing: .1em; }
+
+  footer { margin-top: 90px; padding-top: 24px; border-top: 1px solid var(--page-line);
+    font-size: 12.5px; color: var(--page-muted); font-family: var(--mono); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .shot { animation: rise .5s ease both; }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  }
+</style>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="eyebrow">TripFold v2 · Design Direction · Round 2</div>
+    <h1>A travel magazine, with a flight deck inside.</h1>
+    <p class="lede">
+      Round 2, rebuilt on research into the most-loved travel apps. The shell becomes
+      <strong>photo-forward and editorial</strong> — full-bleed destination covers, a serif display voice,
+      warm light — the qualities reviewers use to explain why Tripsy "feels like a modern travel magazine."
+      Inside it, data keeps the <strong>flight-deck discipline</strong> that won Flighty its Apple Design Award:
+      airport-board hierarchy, monospaced facts, and a dark map that glows.
+    </p>
+  </header>
+
+  <section>
+    <h2>What the research says</h2>
+    <p class="sec-note">Four findings from the apps users demonstrably love, each mapped to a decision in this round.</p>
+    <div class="evidence">
+      <div class="ev">
+        <div class="src">Tripsy · App Store Award finalist</div>
+        <h3>Magazine, not spreadsheet</h3>
+        <p>Reviewers contrast it with TripIt's "corporate spreadsheet": cover photos on every trip, live photo backgrounds during creation, colorful category icons, native modal cards.</p>
+        <div class="take">→ Full-bleed covers, serif display type, color-coded categories</div>
+      </div>
+      <div class="ev">
+        <div class="src">Flighty · Apple Design Award</div>
+        <h3>Airport-board hierarchy</h3>
+        <p>"Those airport boards have one line per flight — they've had 50 years of figuring out what's important." Key info front and center, progress rings, calm restraint.</p>
+        <div class="take">→ One-line items, mono data voice, Day 3/9 progress ring</div>
+      </div>
+      <div class="ev">
+        <div class="src">Flighty · signature screen</div>
+        <h3>The dark map is the wow</h3>
+        <p>Its most-shared surface is the dark flight map with a glowing route — beautiful <em>and</em> the clearest way to read a journey.</p>
+        <div class="take">→ New: dark route map with glowing day path + numbered stops</div>
+      </div>
+      <div class="ev">
+        <div class="src">Airbnb 2025 redesign · industry direction</div>
+        <h3>Warm beats flat</h3>
+        <p>The 2025 "Lava" redesign moved the industry from flat minimalism toward warm, tactile, alive interfaces — soft depth, gradients with texture, playful motion.</p>
+        <div class="take">→ Grain-textured art, gradient CTAs, soft shadows — clean but never sterile</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>The six screens</h2>
+    <p class="sec-note">Same product surfaces as round 1, re-clothed. Ticket DNA survives where it earns its keep — booking cards and codes — everything around it becomes warmer, bigger, more photographic.</p>
+
+    <div class="gallery">
+
+      <!-- ========== 1. TRIP SHELF ========== -->
+      <div class="shot">
+        <div class="phone"><div class="screen">
+          <div class="sbar"><span>9:41</span><span class="pods"><i></i><i></i><i></i></span></div>
+          <div class="scroll">
+            <div class="greet">
+              <div class="date">SAT · JUL 19</div>
+              <h4>Your trips</h4>
+            </div>
+            <div class="nowcard">
+              <span class="ring"><i>D3/9</i></span>
+              <div class="mid">
+                <h5>Tokyo &amp; Kyoto</h5>
+                <p><b>14:05</b> · SHINKANSEN TO KYOTO · SEAT 6A</p>
+              </div>
+              <span class="chev">›</span>
+            </div>
+            <div class="applabel">Upcoming</div>
+            <div class="cover grain">
+              <div class="art lisbon"></div>
+              <div class="veil"></div>
+              <span class="chip glass">IN 3 WEEKS</span>
+              <span class="party"><i>AZ</i><i>MK</i></span>
+              <div class="title"><h5>Lisbon Long Weekend</h5><p>OCT 9 – 12 · 4 DAYS</p></div>
+            </div>
+            <div class="cover grain">
+              <div class="art iceland"></div>
+              <div class="veil"></div>
+              <span class="chip glass">IN 5 MONTHS</span>
+              <div class="title"><h5>Iceland Ring Road</h5><p>DEC 28 – JAN 6 · 10 DAYS</p></div>
+            </div>
+            <div class="applabel">Past</div>
+            <div class="pastgrid">
+              <div class="pasttile"><div class="art tile-seoul" style="position:absolute;inset:0"></div><div class="veil"></div><p>MAY 2026</p><h6>Seoul</h6></div>
+              <div class="pasttile"><div class="art tile-nyc" style="position:absolute;inset:0"></div><div class="veil"></div><p>FEB 2026</p><h6>New York</h6></div>
+            </div>
+          </div>
+          <span class="fab"><em>+</em> New trip</span>
+          <span class="homedot"></span>
+        </div></div>
+        <div class="caption">
+          <h3><span>01 · TRIP SHELF</span>Covers you want to open</h3>
+          <ul>
+            <li><b>Magazine covers</b> (Tripsy's most-loved trait): full-bleed art with grain texture, serif titles, glass countdown chips.</li>
+            <li>The ongoing trip is a compact card with a <b>Day 3/9 progress ring</b> and the next event — glanceable, Flighty-style.</li>
+            <li>Past trips desaturate into a quiet photo archive grid.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ========== 2. TRIP HERO ========== -->
+      <div class="shot">
+        <div class="phone"><div class="screen">
+          <div class="hero grain">
+            <div class="art tokyo"></div>
+            <div class="veil"></div>
+            <div class="sbar onart" style="position:relative"><span>9:41</span><span class="pods"><i></i><i></i><i></i></span></div>
+            <span class="navbtn glass l">‹</span>
+            <span class="navbtn glass r">↗</span>
+            <div class="htitle"><h4>Tokyo &amp; Kyoto</h4></div>
+            <div class="stats">
+              <span class="glass">SEP 12–20</span><span class="glass">9 DAYS</span><span class="glass">3 TRAVELERS</span>
+            </div>
+          </div>
+          <div class="seg"><span class="on">Days</span><span>Map</span><span>Bookings</span></div>
+          <div class="scroll"><div class="days">
+            <div class="daycard">
+              <div class="dayhead"><b>D2 · SEP 15</b><h6>Shibuya &amp; Harajuku</h6><span class="wx">27°</span></div>
+              <div class="dots"><i class="c-see"></i><i class="c-eat"></i><i class="c-see"></i><i class="c-evt"></i><span>5 stops</span></div>
+            </div>
+            <div class="daycard today">
+              <div class="dayhead"><b>D3 · SEP 16</b><h6>Tokyo → Kyoto</h6><span class="todaypill">TODAY</span></div>
+              <div class="dots"><i class="c-eat"></i><i class="c-see"></i><i class="c-trn"></i><i class="c-sty"></i><span>5 stops · Shinkansen 14:05</span></div>
+            </div>
+            <div class="daycard">
+              <div class="dayhead"><b>D4 · SEP 17</b><h6>Kyoto temples</h6><span class="wx">24°</span></div>
+              <div class="dots"><i class="c-see"></i><i class="c-see"></i><i class="c-eat"></i><i class="c-see"></i><span>4 stops</span></div>
+            </div>
+            <div class="daycard">
+              <div class="dayhead"><b>D5 · SEP 18</b><h6>Nara day trip</h6><span class="wx">25°</span></div>
+              <div class="dots"><i class="c-trn"></i><i class="c-see"></i><i class="c-eat"></i><span>3 stops</span></div>
+            </div>
+          </div></div>
+          <span class="homedot"></span>
+        </div></div>
+        <div class="caption">
+          <h3><span>02 · TRIP HERO</span>Arrival, every time you open it</h3>
+          <ul>
+            <li>The cover expands into a <b>full-bleed hero</b> — opening a trip feels like arriving, not loading a list.</li>
+            <li>Day cards read in one line: number, theme, weather — then <b>category color dots</b> preview the day's shape (Tripsy's colorful taxonomy, minus the clutter).</li>
+            <li>Today is coral-ringed and auto-scrolled into view mid-trip.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ========== 3. DAY RAIL ========== -->
+      <div class="shot">
+        <div class="phone"><div class="screen">
+          <div class="sbar"><span>9:41</span><span class="pods"><i></i><i></i><i></i></span></div>
+          <div class="backrow"><span class="chev">‹</span><h4>Day 3 · Wed Sep 16</h4><span class="chev">›</span></div>
+          <div class="scroll">
+            <div class="mapstrip">
+              <div class="grid"></div>
+              <svg viewBox="0 0 272 86" aria-hidden="true">
+                <path d="M22 62 C 70 20, 120 70, 170 38 S 240 30, 254 24" fill="none"
+                  stroke="rgba(255,90,60,.35)" stroke-width="7" stroke-linecap="round"/>
+                <path d="M22 62 C 70 20, 120 70, 170 38 S 240 30, 254 24" fill="none"
+                  stroke="#ff6a4a" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 7"/>
+                <circle cx="22" cy="62" r="4" fill="#ff6a4a"/><circle cx="254" cy="24" r="4" fill="#ff6a4a"/>
+              </svg>
+              <span class="label">5 STOPS · 4.2 KM</span>
+              <span class="open glass">MAP</span>
+            </div>
+            <div class="itemrail">
+              <div class="item">
+                <span class="t">09:00</span><span class="cat c-eat"></span>
+                <div class="body"><h6>Tsukiji Outer Market</h6><p>Breakfast crawl — tamagoyaki first</p></div>
+              </div>
+              <div class="leg">8 MIN WALK</div>
+              <div class="item">
+                <span class="t">10:30</span><span class="cat c-see"></span>
+                <div class="body"><h6>Hamarikyu Gardens</h6><p>Tea house on the pond</p></div>
+              </div>
+              <div class="leg">TAXI · 15 MIN TO TOKYO STA.</div>
+              <div class="pass">
+                <div class="top">
+                  <div class="route"><b>TYO</b><span class="dash"></span><b>KYO</b></div>
+                  <div class="sub">Hikari 507 · 14:05 – 16:20 · Car 6, Seat 6A</div>
+                </div>
+                <div class="perf"></div>
+                <div class="stub2">
+                  <span class="conf">CONF <b>JR-88213</b></span>
+                  <span class="status ok">CONFIRMED</span>
+                </div>
+              </div>
+              <div class="item">
+                <span class="t">17:00</span><span class="cat c-sty"></span>
+                <div class="body"><h6>Hotel Granvia Kyoto</h6><p>Check-in · conf 4471-KG</p></div>
+              </div>
+            </div>
+          </div>
+          <div class="addbar"><span class="primary">+ Add</span><span class="ai">✦ Paste plan</span></div>
+          <span class="homedot"></span>
+        </div></div>
+        <div class="caption">
+          <h3><span>03 · DAY RAIL</span>One line per stop, like the board</h3>
+          <ul>
+            <li>A <b>live route strip</b> tops the day — the glowing path pulls you toward the map and shows the day's shape instantly.</li>
+            <li>Flighty's rule applied: <b>one line per item</b> — time, color dot, name. Detail lives one tap deeper.</li>
+            <li>The boarding-pass card survives from round 1 — bookings stay in sequence, in the day they happen.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ========== 4. ROUTE MAP ========== -->
+      <div class="shot">
+        <div class="phone"><div class="screen dark">
+          <div class="bigmap">
+            <div class="grid"></div>
+            <div class="river"></div>
+            <div class="park"></div>
+            <svg viewBox="0 0 282 636" aria-hidden="true">
+              <path d="M52 470 C 90 380, 70 330, 128 300 S 210 250, 196 196 S 150 150, 208 120"
+                fill="none" stroke="rgba(255,90,60,.30)" stroke-width="10" stroke-linecap="round"/>
+              <path d="M52 470 C 90 380, 70 330, 128 300 S 210 250, 196 196 S 150 150, 208 120"
+                fill="none" stroke="#ff6a4a" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9"/>
+            </svg>
+            <span class="stopdot" style="left:41px;top:459px">1</span>
+            <span class="stopdot" style="left:117px;top:289px">2</span>
+            <span class="stopdot" style="left:185px;top:185px">3</span>
+            <span class="stopdot" style="left:197px;top:109px">4</span>
+          </div>
+          <div class="sbar" style="color:#e9edf6"><span>9:41</span><span class="pods"><i></i><i></i><i></i></span></div>
+          <div class="maphead">
+            <span class="pillt glass">‹ DAY 3 · KYOTO ROUTE</span>
+            <span class="pillt glass">TODAY</span>
+          </div>
+          <div class="mapsheet">
+            <h6>Kyoto east side loop</h6>
+            <div class="sum">4 STOPS · 4.2 KM · MOSTLY WALKING</div>
+            <div class="stopline"><i>1</i>Fushimi Inari <em>09:00 · 2H</em></div>
+            <div class="stopline"><i>2</i>Kiyomizu-dera <em>11:40 · 1H30</em></div>
+            <div class="stopline"><i>3</i>Nishiki Market lunch <em>13:30 · 1H</em></div>
+            <div class="optimize">✦ Optimize order &nbsp;<small>AI · REAL TRAVEL TIMES</small></div>
+          </div>
+          <span class="homedot"></span>
+        </div></div>
+        <div class="caption">
+          <h3><span>04 · ROUTE MAP</span>The screen people screenshot</h3>
+          <ul>
+            <li>Flighty's lesson made ours: a <b>dark map with a glowing route</b> is both the prettiest and the clearest read of a day.</li>
+            <li><b>Scoped to one day in one city</b> — never the whole trip. Flights are never drawn as lines here (see map rules below).</li>
+            <li><b>"Optimize order"</b> lives here — the future AI optimizer gets a natural home from day one.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ========== 5. BOOKINGS ========== -->
+      <div class="shot">
+        <div class="phone"><div class="screen">
+          <div class="sbar"><span>9:41</span><span class="pods"><i></i><i></i><i></i></span></div>
+          <div class="backrow"><span class="chev">‹</span><h4>Bookings</h4><span class="chev">↗</span></div>
+          <div class="progressrow"><span class="n">5 OF 7 BOOKED</span><span class="pbar"><i></i></span></div>
+          <div class="scroll" style="padding-top:2px">
+            <div class="covsec">
+              <div class="covhead"><span class="ct">STAYS</span><span class="cn gap">8 OF 9 NIGHTS</span></div>
+              <div class="nightsbar"><i></i><i></i><i></i><i></i><i></i><i></i><i class="gapn"></i><i></i><i></i></div>
+              <div class="covrow miss"><div class="body"><h6>Night of Sep 18 · no stay</h6><div class="sub">AFTER GRANVIA CHECK-OUT</div></div><span class="addchip">Add</span></div>
+              <div class="covrow k-sty"><div class="body"><h6>Park Hyatt Tokyo</h6><div class="sub">SEP 12–16 · 4 NTS</div></div><span class="ok">✓</span></div>
+              <div class="covrow k-sty"><div class="body"><h6>Hotel Granvia Kyoto</h6><div class="sub">SEP 16–18 · 2 NTS</div></div><span class="ok">✓</span></div>
+            </div>
+            <div class="covsec">
+              <div class="covhead"><span class="ct">TRANSIT</span><span class="cn gap">2 OF 3 LEGS</span></div>
+              <div class="covrow k-flt"><div class="body"><h6>SFO → HND · NH 107</h6><div class="sub">SEP 12 · CONF 6KQXRZ</div></div><span class="ok">✓</span></div>
+              <div class="covrow k-trn"><div class="body"><h6>TYO → KYO · Hikari 507</h6><div class="sub">SEP 16 · SEAT 6A</div></div><span class="ok">✓</span></div>
+              <div class="covrow miss"><div class="body"><h6>Return · Osaka → SF</h6><div class="sub">SEP 20 · FROM YOUR PLAN</div></div><span class="addchip">Add</span></div>
+            </div>
+            <div class="covsec">
+              <div class="covhead"><span class="ct">EVENTS</span><span class="cn">1 OF 1 TICKETED</span></div>
+              <div class="covrow k-evt"><div class="body"><h6>teamLab Planets</h6><div class="sub">SEP 14 · 3 TICKETS · QR</div></div><span class="ok">✓</span></div>
+            </div>
+            <div class="covsec">
+              <div class="covhead"><span class="ct">CARS</span><span class="cn" style="color:var(--app-muted)">OPTIONAL</span></div>
+              <div class="covrow k-car"><div class="body"><h6>Nara day trip</h6><div class="sub">SEP 18 · TRAIN WORKS TOO</div></div><span class="sub" style="font-weight:700">Skip</span></div>
+            </div>
+          </div>
+          <span class="homedot"></span>
+        </div></div>
+        <div class="caption">
+          <h3><span>05 · BOOKING COVERAGE</span>Plan vs booked, by category</h3>
+          <ul>
+            <li><b>Each category is a coverage report</b>: Stays shows a night-by-night bar — one missing hotel night is a visible gold gap, not a needle in a list.</li>
+            <li><b>Transit lists every leg your plan implies</b> — booked legs get a ✓, the missing return flight is a gold card right where it belongs.</li>
+            <li>Chronological "what's next" stays in the day rail; this tab is the <b>prep dashboard</b>. Every row taps through to its booking detail.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ========== 6. SHARE ========== -->
+      <div class="shot">
+        <div class="phone"><div class="screen">
+          <div class="hero grain" style="height:636px; border-radius:38px;">
+            <div class="art kyoto"></div>
+            <div class="veil" style="inset:30% 0 0"></div>
+            <div class="sbar onart" style="position:relative"><span>9:41</span><span class="pods"><i></i><i></i><i></i></span></div>
+          </div>
+          <div class="dim"></div>
+          <div class="sheet">
+            <div class="grab"></div>
+            <h5>Share this trip</h5>
+            <div class="linkcard">
+              <span class="url">tripfold.app/t/tokyo-kyoto-9d</span>
+              <span class="copybtn">Copy link</span>
+            </div>
+            <div class="togglerow">
+              <span>Anyone with the link can view<small>Live plan — always current, no account needed</small></span>
+              <span class="switch"></span>
+            </div>
+            <div class="togglerow">
+              <span>Hide booking codes<small>They see the plan, not your confirmations</small></span>
+              <span class="switch"></span>
+            </div>
+            <div class="applabel" style="padding:8px 4px 2px">Travelers</div>
+            <div class="memberrow"><span class="avatar">AZ</span><h6>Andy (you)</h6><span class="rolechip">OWNER</span></div>
+            <div class="memberrow"><span class="avatar b">MK</span><h6>Mika</h6><span class="rolechip">CAN VIEW</span></div>
+            <div class="invite">Invite co-planner &nbsp;<small>WITH COLLABORATION · V2</small></div>
+          </div>
+          <span class="homedot"></span>
+        </div></div>
+        <div class="caption">
+          <h3><span>06 · SHARE</span>A link that looks like the trip</h3>
+          <ul>
+            <li>The sheet rises over the trip's own cover — what you share <b>looks like where you're going</b>.</li>
+            <li>"Hide booking codes" defaults on for link viewers: share the plan, keep the confirmations.</li>
+            <li>Invite co-planner is designed in now, gated until the collaboration phase — nothing moves later.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ========== 7. BOOKING DETAIL ========== -->
+      <div class="shot">
+        <div class="phone"><div class="screen">
+          <div class="sbar"><span>9:41</span><span class="pods"><i></i><i></i><i></i></span></div>
+          <div class="backrow"><span class="chev">‹</span><h4 style="font-size:15px;font-family:var(--sans);font-weight:700">Stay</h4><span class="chev">✎</span></div>
+          <div class="dtitle">
+            <h4>Park Hyatt Tokyo</h4>
+            <p>STY · SHINJUKU · 4 NIGHTS</p>
+          </div>
+          <div class="scroll" style="padding-top:12px">
+            <div class="blk">
+              <div class="lbl">WHEN</div>
+              <div class="when2">
+                <div class="col"><b>Fri Sep 12</b><span>CHECK-IN · FROM 15:00</span></div>
+                <span class="arr">→</span>
+                <div class="col"><b>Tue Sep 16</b><span>CHECK-OUT · BY 11:00</span></div>
+                <span class="nts">4 NTS</span>
+              </div>
+            </div>
+            <div class="blk">
+              <div class="lbl">WHERE</div>
+              <div class="where">
+                <div class="addr">3-7-1-2 Nishi-Shinjuku<small>Shinjuku City, Tokyo 163-1055</small></div>
+                <span class="minimap"></span>
+              </div>
+            </div>
+            <div class="blk">
+              <div class="lbl">PROOF</div>
+              <div class="proofrow">
+                <span class="conf">CONF <b>PH-30412</b></span>
+                <span class="status ok">CONFIRMED</span>
+              </div>
+              <span class="attach">⌲ confirmation.pdf</span>
+            </div>
+            <div class="actionrow"><span>Directions</span><span>Call hotel</span><span>Copy code</span></div>
+            <div class="inplan" style="padding-top:8px"><i></i>In your plan: D1 check-in · D5 check-out · footer on nights between</div>
+          </div>
+          <span class="homedot"></span>
+        </div></div>
+        <div class="caption">
+          <h3><span>07 · BOOKING DETAIL</span>One grammar for every type</h3>
+          <ul>
+            <li>Every booking page reads in the same order: <b>WHEN → WHERE → PROOF → actions</b>. Only the fields change per type; the grammar never does.</li>
+            <li>A stay is a <b>span</b>: check-in → check-out with nights count — not a fake "event at 3pm".</li>
+            <li>"In your plan" shows where this booking touches the rail — stays appear at check-in/out and as a quiet footer on the nights between.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ========== 8. SHARED MODE ========== -->
+      <div class="shot">
+        <div class="phone"><div class="screen">
+          <div class="sbar"><span>9:41</span><span class="pods"><i></i><i></i><i></i></span></div>
+          <div class="backrow">
+            <span class="chev">‹</span><h4>Bookings</h4>
+            <span class="presence"><i class="me">AZ</i><i class="mk live">MK</i></span>
+          </div>
+          <div class="progressrow"><span class="n">6 OF 8 BOOKED</span><span class="pbar"><i style="width:75%"></i></span></div>
+          <div class="scroll" style="padding-top:6px">
+            <div class="activity"><b>Mika</b>&nbsp;added 3 places to Day 4 · 2h ago</div>
+            <div class="applabel" style="padding:4px 6px 8px">To book · from your plan</div>
+            <div class="need claimed">
+              <span class="k">FLT</span>
+              <div class="body"><h6>Return flight · Osaka → SF</h6><p>MIKA IS BOOKING THIS</p></div>
+              <span class="claimav">MK</span>
+            </div>
+            <div class="need">
+              <span class="k">STY</span>
+              <div class="body"><h6>Nights in Osaka · Sep 18–20</h6><p>2 NIGHTS UNCOVERED · UNCLAIMED</p></div>
+              <span class="go">Claim</span>
+            </div>
+            <div class="applabel" style="padding-left:6px">Booked</div>
+            <div class="stub k-sty">
+              <div class="edge"><span class="k">STY</span><span class="d">SEP<br>16–20</span></div>
+              <div class="main">
+                <h6>Hotel Granvia Kyoto</h6>
+                <div class="line">4 NIGHTS · CONF 4471-KG</div>
+                <div class="foot"><span class="byline"><i>MK</i><span style="font-size:10px;color:var(--app-muted)">booked by Mika</span></span><span class="status ok">CONFIRMED</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="undo-toast"><span class="byline"><i>MK</i></span>Mika moved "Nishiki Market" to Day 5<span class="u">Undo</span></div>
+          <span class="homedot"></span>
+        </div></div>
+        <div class="caption">
+          <h3><span>08 · SHARED MODE</span>Same screens, plus people</h3>
+          <ul>
+            <li>Collaboration is <b>ambient, not a mode</b>: the checklist gains presence avatars, claims, and bylines — nothing moves, nothing is redesigned.</li>
+            <li><b>Claiming</b> turns the checklist into the group's todo list: "Mika is booking this" kills the classic double-booked-hotel / nobody-booked-the-train failure.</li>
+            <li>Others' changes announce themselves quietly with an <b>undo toast</b> — last-write-wins made polite.</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section>
+    <h2>The collaboration layer: designed now, shipped later</h2>
+    <p class="sec-note">Every surface above already reserves the space collaboration needs, so turning it on is additive. Four rules keep a shared trip feeling like the same app.</p>
+    <div class="delta">
+      <div class="d1"><div class="was">RULE 1 · AMBIENT</div><h4>No "collaboration mode"</h4><p>A shared trip renders the identical screens plus presence avatars in headers, member avatars on covers, and bylines where useful. Solo trips show none of it — zero clutter for the solo planner.</p></div>
+      <div class="d1"><div class="was">RULE 2 · WHISPERED ATTRIBUTION</div><h4>Tiny avatars, member hues</h4><p>Each member gets a hue at join (coral, blue, violet…). Items added by others carry a 15px avatar dot — a whisper, not an "edited by" audit log. Your own items stay unmarked.</p></div>
+      <div class="d1"><div class="was">RULE 3 · CLAIMS ON THE CHECKLIST</div><h4>Who books what, made explicit</h4><p>Need cards accept a claim: unclaimed (gold, "Claim") → claimed (blue, avatar, "Mika is booking this") → booked (stub with byline). Claiming is the whole group-coordination feature in one tap.</p></div>
+      <div class="d1"><div class="was">RULE 4 · POLITE CONFLICTS</div><h4>Undo, don't merge</h4><p>Row-per-item + last-write-wins means real conflicts are rare; when someone else's change lands on your screen, a quiet toast names it and offers Undo. Deletes are soft for 30 days on shared trips.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Five booking shapes, one grammar</h2>
+    <p class="sec-note">Hotels, flights, events, and rentals are genuinely different objects — the design honors the differences in the fields, and hides them in the layout. Every type answers WHEN → WHERE → PROOF in that order; forms only ever show the fields their type needs.</p>
+    <div class="evidence">
+      <div class="ev">
+        <div class="src">FLT / TRN · point → point</div>
+        <h3>Flight &amp; Train</h3>
+        <p>Two endpoints with times (and timezones for flights), carrier + number, seat. Appears in the rail once, at departure, as the boarding-pass card.</p>
+        <div class="take">Special: check-in window countdown (FLT), platform/track (TRN)</div>
+      </div>
+      <div class="ev">
+        <div class="src">STY · span of nights</div>
+        <h3>Stay</h3>
+        <p>Check-in day → check-out day, nights count, one address. Appears in the rail twice (check-in, check-out) plus a quiet "Staying at…" footer on the nights between.</p>
+        <div class="take">Special: nights-coverage — uncovered nights become checklist gaps</div>
+      </div>
+      <div class="ev">
+        <div class="src">EVT · fixed moment</div>
+        <h3>Event</h3>
+        <p>One venue, one datetime, ticket count. The most time-critical type — appears in the rail at its slot with a lead-time hint ("doors 18:30").</p>
+        <div class="take">Special: ticket/QR attachment surfaced on the day it's needed</div>
+      </div>
+      <div class="ev">
+        <div class="src">CAR · span, two endpoints</div>
+        <h3>Car rental</h3>
+        <p>Pickup and drop-off each have their own place <em>and</em> time — often different. Appears in the rail at both ends, with a "Driving" footer between.</p>
+        <div class="take">Special: driver name, and needs are usually optional ("train works too")</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>How the map behaves: scoped, earned, optional</h2>
+    <p class="sec-note">Multi-city trips and flights would make one big route map absurd — a glowing arc from Tokyo to San Francisco tells you nothing about your day. Research agrees: Wanderlog keeps flights off its planning map entirely; Polarsteps' beloved world-journey arc is a <em>memory</em> feature, not a planning one. So TripFold's map follows four rules.</p>
+    <div class="delta">
+      <div class="d1"><div class="was">RULE 1 · SCOPED</div><h4>One day, one city, one map</h4><p>The route map only ever renders a single day's stops within one coherent area (~50 km). Multi-city trips get one map <em>chapter</em> per city on the Map tab — swipeable Tokyo · Kyoto cards — never a single zoomed-out mess.</p></div>
+      <div class="d1"><div class="was">RULE 2 · EARNED</div><h4>The map appears when places do</h4><p>No geocoded stops, no map — no empty placeholder either. Add two or more located places to a day and the route strip fades in. Exactly the "user can add it if they want" behavior: attaching locations is what summons the map.</p></div>
+      <div class="d1"><div class="was">RULE 3 · FLIGHTS ARE TRANSITIONS</div><h4>Never a line on the planning map</h4><p>A flight or long train is a boarding-pass card in the rail and a chapter break on the Map tab ("✈ TYO → KYO" divider between city maps). The day map before and after stays local and legible.</p></div>
+      <div class="d1"><div class="was">RULE 4 · JOURNEY VIEW IS DESSERT</div><h4>The world-arc view, later, for memories</h4><p>Polarsteps proves people love the zoomed-out journey arc — for <em>reliving</em>. A "Journey" overview connecting chapters with arcs becomes a post-MVP share/relive surface, not the default planning view.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What changed from round 1</h2>
+    <p class="sec-note">The ticket concept wasn't wrong — it was under-dressed. Round 2 keeps its data discipline and spends new budget on emotion.</p>
+    <div class="delta">
+      <div class="d1"><div class="was">WAS · flat postcards</div><h4>Full-bleed magazine covers</h4><p>Trip cards grew taller, gained grain-textured art, serif titles, and glass chips — the shelf now sells the trip back to you.</p></div>
+      <div class="d1"><div class="was">WAS · plain header</div><h4>Hero arrival moment</h4><p>Opening a trip expands its cover into a full-bleed hero with glass stats — the postcard→hero morph is now the app's signature transition.</p></div>
+      <div class="d1"><div class="was">WAS · no map presence</div><h4>Glowing dark route map</h4><p>New screen and a route strip atop every day. Borrowed from Flighty: dark ground, glowing path, numbered stops — and the future AI optimizer's natural home.</p></div>
+      <div class="d1"><div class="was">WAS · sans everywhere</div><h4>Editorial serif voice</h4><p>Trip names and screen titles switch to a serif display; UI stays sans; data stays mono. Three voices: story, interface, fact.</p></div>
+    </div>
+  </section>
+
+  <footer>
+    TRIPFOLD V2 · DESIGN DIRECTION R2 · SPEC: docs/design/ui_design.md · RESEARCH: TRIPSY, FLIGHTY (ADA 2023), AIRBNB 2025, 2026 TREND REPORTS
+  </footer>
+
+</div>
