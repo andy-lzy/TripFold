@@ -1,9 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Redirect, useRouter } from 'expo-router';
+import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useAuth } from '@/providers/auth-provider';
 import { supabase } from '@/services/supabase';
 import { deleteTrip, listTrips, type Trip } from '@/services/trips';
@@ -23,6 +23,7 @@ export default function ShelfScreen() {
   const { session, loading } = useAuth();
   const router = useRouter();
   const trips = useQuery({ queryKey: ['trips'], queryFn: listTrips, enabled: !!session });
+  const [pendingDelete, setPendingDelete] = useState<Trip | null>(null);
 
   if (loading) {
     return (
@@ -38,16 +39,12 @@ export default function ShelfScreen() {
   const upcoming = all.filter((t) => tripStatus(t) === 'upcoming' || tripStatus(t) === 'undated');
   const past = all.filter((t) => tripStatus(t) === 'past');
 
-  const confirmDelete = (trip: Trip) => {
-    const run = () => deleteTrip(trip.id).then(() => trips.refetch());
-    if (Platform.OS === 'web') {
-      if (window.confirm(`Delete "${trip.name}"?`)) run();
-    } else {
-      Alert.alert('Delete trip', `Delete "${trip.name}"? This cannot be undone.`, [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: run },
-      ]);
-    }
+  const runDelete = () => {
+    if (!pendingDelete) return;
+    deleteTrip(pendingDelete.id).then(() => {
+      setPendingDelete(null);
+      trips.refetch();
+    });
   };
 
   return (
@@ -78,7 +75,7 @@ export default function ShelfScreen() {
                     key={t.id}
                     trip={t}
                     onPress={() => router.push({ pathname: '/trip/[id]', params: { id: t.id } })}
-                    onLongPress={() => confirmDelete(t)}
+                    onLongPress={() => setPendingDelete(t)}
                   />
                 ))}
               </Section>
@@ -90,7 +87,7 @@ export default function ShelfScreen() {
                     key={t.id}
                     trip={t}
                     onPress={() => router.push({ pathname: '/trip/[id]', params: { id: t.id } })}
-                    onLongPress={() => confirmDelete(t)}
+                    onLongPress={() => setPendingDelete(t)}
                   />
                 ))}
               </Section>
@@ -102,7 +99,7 @@ export default function ShelfScreen() {
                     key={t.id}
                     trip={t}
                     onPress={() => router.push({ pathname: '/trip/[id]', params: { id: t.id } })}
-                    onLongPress={() => confirmDelete(t)}
+                    onLongPress={() => setPendingDelete(t)}
                   />
                 ))}
               </Section>
@@ -119,6 +116,16 @@ export default function ShelfScreen() {
           <Text style={styles.fabPlus}>+ </Text>New trip
         </Text>
       </Pressable>
+
+      <ConfirmDialog
+        visible={!!pendingDelete}
+        title="Delete trip?"
+        message={pendingDelete ? `"${pendingDelete.name}" will be permanently deleted.` : undefined}
+        confirmLabel="Delete"
+        destructive
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={runDelete}
+      />
     </SafeAreaView>
   );
 }

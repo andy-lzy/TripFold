@@ -4,8 +4,6 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useAuth } from '@/providers/auth-provider';
 import { deleteTrip, getTrip, updateTrip } from '@/services/trips';
 import { coverGradient, dayCount, formatDateRange } from '@/features/trips/trip-display';
@@ -31,6 +30,7 @@ export default function TripDetailScreen() {
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const trip = useQuery({
     queryKey: ['trip', id],
@@ -72,21 +72,11 @@ export default function TripDetailScreen() {
   const [c0, c1, c2] = coverGradient(t);
   const days = dayCount(t);
 
-  const confirmDelete = () => {
-    const run = () =>
-      deleteTrip(t.id).then(() => {
-        qc.invalidateQueries({ queryKey: ['trips'] });
-        router.replace('/');
-      });
-    if (Platform.OS === 'web') {
-      if (window.confirm(`Delete "${t.name}"?`)) run();
-    } else {
-      Alert.alert('Delete trip', `Delete "${t.name}"?`, [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: run },
-      ]);
-    }
-  };
+  const runDelete = () =>
+    deleteTrip(t.id).then(() => {
+      qc.invalidateQueries({ queryKey: ['trips'] });
+      router.replace('/');
+    });
 
   return (
     <View style={styles.screen}>
@@ -145,10 +135,23 @@ export default function TripDetailScreen() {
           </Pressable>
         )}
 
-        <Pressable style={[styles.action, styles.danger]} onPress={confirmDelete}>
+        <Pressable style={[styles.action, styles.danger]} onPress={() => setConfirmingDelete(true)}>
           <Text style={[styles.actionText, { color: palette.now }]}>Delete trip</Text>
         </Pressable>
       </ScrollView>
+
+      <ConfirmDialog
+        visible={confirmingDelete}
+        title="Delete trip?"
+        message={`"${t.name}" will be permanently deleted.`}
+        confirmLabel="Delete"
+        destructive
+        onCancel={() => setConfirmingDelete(false)}
+        onConfirm={() => {
+          setConfirmingDelete(false);
+          runDelete();
+        }}
+      />
     </View>
   );
 }
