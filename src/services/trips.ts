@@ -33,23 +33,16 @@ export async function listTrips(): Promise<Trip[]> {
 }
 
 export async function createTrip(input: NewTrip): Promise<Trip> {
-  const { data: userData } = await supabase.auth.getUser();
-  const userId = userData.user?.id;
-  if (!userId) throw new Error('Not signed in');
-
-  const { data, error } = await supabase
-    .from('trips')
-    .insert({
-      name: input.name,
-      destination: input.destination ?? null,
-      start_date: input.start_date ?? null,
-      end_date: input.end_date ?? null,
-      created_by: userId,
-    })
-    .select('*')
-    .single();
+  // RPC (not a plain insert): atomically creates the trip + owner membership
+  // so the row is readable at return time under membership-based RLS.
+  const { data, error } = await supabase.rpc('create_trip', {
+    p_name: input.name,
+    p_destination: input.destination ?? null,
+    p_start_date: input.start_date ?? null,
+    p_end_date: input.end_date ?? null,
+  });
   if (error) throw error;
-  return data;
+  return data as Trip;
 }
 
 export async function getTrip(id: string): Promise<Trip | null> {
