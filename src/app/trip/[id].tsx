@@ -16,12 +16,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useAuth } from '@/providers/auth-provider';
 import { deleteTrip, getTrip, updateTrip } from '@/services/trips';
+import { listDays } from '@/services/days';
+import { DayCard } from '@/features/itinerary/DayCard';
 import { coverGradient, dayCount, formatDateRange } from '@/features/trips/trip-display';
 import { fonts, palette, radii, spacing } from '@/theme/tokens';
 
 /**
- * Minimal trip detail — proves read + update + delete (Phase 0 exit).
- * The Days / Map / Bookings tabs land in Phase 1+.
+ * Trip detail — the itinerary overview (Days list) plus trip settings.
+ * Map / Bookings tabs land in later phases.
  */
 export default function TripDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -31,10 +33,17 @@ export default function TripDetailScreen() {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const trip = useQuery({
     queryKey: ['trip', id],
     queryFn: () => getTrip(id!),
+    enabled: !!session && !!id,
+  });
+
+  const daysQuery = useQuery({
+    queryKey: ['days', id],
+    queryFn: () => listDays(id!),
     enabled: !!session && !!id,
   });
 
@@ -99,45 +108,63 @@ export default function TripDetailScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.body}>
-        <Text style={styles.placeholder}>
-          The Days, Map, and Bookings tabs land here in the next phase. For now this confirms
-          the trip is stored, editable, and deletable.
-        </Text>
-
-        {editing ? (
-          <View style={{ gap: spacing.sm }}>
-            <TextInput
-              style={styles.input}
-              value={name}
-              onChangeText={setName}
-              autoFocus
-              placeholder={t.name}
-              placeholderTextColor={palette.muted}
-            />
-            <View style={styles.editRow}>
-              <Pressable onPress={() => setEditing(false)} hitSlop={8}>
-                <Text style={styles.cancel}>Cancel</Text>
-              </Pressable>
-              <Pressable onPress={() => name.trim() && save.mutate(name.trim())} hitSlop={8}>
-                <Text style={styles.saveName}>Save name</Text>
-              </Pressable>
-            </View>
-          </View>
+        {daysQuery.isLoading ? (
+          <ActivityIndicator color={palette.ink} style={{ marginTop: spacing.lg }} />
         ) : (
-          <Pressable
-            style={styles.action}
-            onPress={() => {
-              setName(t.name);
-              setEditing(true);
-            }}
-          >
-            <Text style={styles.actionText}>Rename trip</Text>
-          </Pressable>
+          <View style={{ gap: spacing.sm }}>
+            {(daysQuery.data ?? []).map((d) => (
+              <DayCard key={d.id} day={d} />
+            ))}
+          </View>
         )}
 
-        <Pressable style={[styles.action, styles.danger]} onPress={() => setConfirmingDelete(true)}>
-          <Text style={[styles.actionText, { color: palette.now }]}>Delete trip</Text>
+        <Pressable style={styles.settingsToggle} onPress={() => setSettingsOpen((v) => !v)}>
+          <Text style={styles.settingsToggleText}>
+            Trip settings {settingsOpen ? '▲' : '▾'}
+          </Text>
         </Pressable>
+
+        {settingsOpen && (
+          <View style={{ gap: spacing.sm }}>
+            {editing ? (
+              <View style={{ gap: spacing.sm }}>
+                <TextInput
+                  style={styles.input}
+                  value={name}
+                  onChangeText={setName}
+                  autoFocus
+                  placeholder={t.name}
+                  placeholderTextColor={palette.muted}
+                />
+                <View style={styles.editRow}>
+                  <Pressable onPress={() => setEditing(false)} hitSlop={8}>
+                    <Text style={styles.cancel}>Cancel</Text>
+                  </Pressable>
+                  <Pressable onPress={() => name.trim() && save.mutate(name.trim())} hitSlop={8}>
+                    <Text style={styles.saveName}>Save name</Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : (
+              <Pressable
+                style={styles.action}
+                onPress={() => {
+                  setName(t.name);
+                  setEditing(true);
+                }}
+              >
+                <Text style={styles.actionText}>Rename trip</Text>
+              </Pressable>
+            )}
+
+            <Pressable
+              style={[styles.action, styles.danger]}
+              onPress={() => setConfirmingDelete(true)}
+            >
+              <Text style={[styles.actionText, { color: palette.now }]}>Delete trip</Text>
+            </Pressable>
+          </View>
+        )}
       </ScrollView>
 
       <ConfirmDialog
@@ -182,7 +209,13 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
   body: { padding: spacing.lg, gap: spacing.md, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  placeholder: { fontSize: 14, color: palette.muted, lineHeight: 21 },
+  settingsToggle: { paddingVertical: spacing.sm, marginTop: spacing.sm },
+  settingsToggleText: {
+    fontFamily: fonts.mono,
+    fontSize: 11,
+    letterSpacing: 0.8,
+    color: palette.muted,
+  },
   input: {
     backgroundColor: palette.card,
     borderWidth: 1,

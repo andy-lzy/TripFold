@@ -35,6 +35,14 @@ export function coverGradient(trip: Trip): [string, string, string] {
 }
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
+/** "WED · SEP 16" for a day header; null date → null (undated trip). */
+export function formatDayDate(date: string | null): string | null {
+  if (!date) return null;
+  const d = new Date(date + 'T00:00:00');
+  return `${WEEKDAYS[d.getDay()]} · ${MONTHS[d.getMonth()]} ${d.getDate()}`;
+}
 
 /** "SEP 12 – 20" / "SEP 28 – OCT 3" / "OCT 2026" / "DATES TBD". */
 export function formatDateRange(trip: Trip): string {
