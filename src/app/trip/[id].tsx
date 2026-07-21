@@ -32,6 +32,10 @@ export default function TripDetailScreen() {
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
+  const [destination, setDestination] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -48,13 +52,46 @@ export default function TripDetailScreen() {
   });
 
   const save = useMutation({
-    mutationFn: (newName: string) => updateTrip(id!, { name: newName }),
+    mutationFn: (patch: {
+      name: string;
+      destination: string | null;
+      start_date: string | null;
+      end_date: string | null;
+    }) => updateTrip(id!, patch),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['trips'] });
       qc.invalidateQueries({ queryKey: ['trip', id] });
+      qc.invalidateQueries({ queryKey: ['days', id] }); // dates changed → days regrow
       setEditing(false);
     },
   });
+
+  const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+  const openEditor = () => {
+    if (!trip.data) return;
+    setName(trip.data.name);
+    setDestination(trip.data.destination ?? '');
+    setStartDate(trip.data.start_date ?? '');
+    setEndDate(trip.data.end_date ?? '');
+    setFormError(null);
+    setEditing(true);
+  };
+
+  const submitEdit = () => {
+    if (!name.trim()) return setFormError('Give your trip a name');
+    if (startDate && !DATE_RE.test(startDate)) return setFormError('Start date must be YYYY-MM-DD');
+    if (endDate && !DATE_RE.test(endDate)) return setFormError('End date must be YYYY-MM-DD');
+    if (startDate && endDate && endDate < startDate)
+      return setFormError('End date is before the start date');
+    setFormError(null);
+    save.mutate({
+      name: name.trim(),
+      destination: destination.trim() || null,
+      start_date: startDate || null,
+      end_date: endDate || startDate || null,
+    });
+  };
 
   if (loading) return null;
   if (!session) return <Redirect href="/sign-in" />;
@@ -128,32 +165,62 @@ export default function TripDetailScreen() {
           <View style={{ gap: spacing.sm }}>
             {editing ? (
               <View style={{ gap: spacing.sm }}>
+                <Text style={styles.fieldLabel}>NAME</Text>
                 <TextInput
                   style={styles.input}
                   value={name}
                   onChangeText={setName}
                   autoFocus
-                  placeholder={t.name}
+                  placeholder="Trip name"
                   placeholderTextColor={palette.muted}
                 />
+                <Text style={styles.fieldLabel}>DESTINATION</Text>
+                <TextInput
+                  style={styles.input}
+                  value={destination}
+                  onChangeText={setDestination}
+                  placeholder="Where to"
+                  placeholderTextColor={palette.muted}
+                />
+                <View style={styles.dateRow}>
+                  <View style={{ flex: 1, gap: spacing.xs }}>
+                    <Text style={styles.fieldLabel}>START</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={startDate}
+                      onChangeText={setStartDate}
+                      placeholder="2026-09-16"
+                      placeholderTextColor={palette.muted}
+                      inputMode="numeric"
+                    />
+                  </View>
+                  <View style={{ flex: 1, gap: spacing.xs }}>
+                    <Text style={styles.fieldLabel}>END</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={endDate}
+                      onChangeText={setEndDate}
+                      placeholder="2026-09-19"
+                      placeholderTextColor={palette.muted}
+                      inputMode="numeric"
+                    />
+                  </View>
+                </View>
+                {formError ? <Text style={styles.formError}>{formError}</Text> : null}
                 <View style={styles.editRow}>
                   <Pressable onPress={() => setEditing(false)} hitSlop={8}>
                     <Text style={styles.cancel}>Cancel</Text>
                   </Pressable>
-                  <Pressable onPress={() => name.trim() && save.mutate(name.trim())} hitSlop={8}>
-                    <Text style={styles.saveName}>Save name</Text>
+                  <Pressable onPress={submitEdit} hitSlop={8} disabled={save.isPending}>
+                    <Text style={[styles.saveName, save.isPending && { opacity: 0.5 }]}>
+                      Save changes
+                    </Text>
                   </Pressable>
                 </View>
               </View>
             ) : (
-              <Pressable
-                style={styles.action}
-                onPress={() => {
-                  setName(t.name);
-                  setEditing(true);
-                }}
-              >
-                <Text style={styles.actionText}>Rename trip</Text>
+              <Pressable style={styles.action} onPress={openEditor}>
+                <Text style={styles.actionText}>Edit trip details</Text>
               </Pressable>
             )}
 
@@ -216,6 +283,9 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
     color: palette.muted,
   },
+  fieldLabel: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1.2, color: palette.muted },
+  dateRow: { flexDirection: 'row', gap: spacing.md },
+  formError: { fontSize: 13, color: palette.now },
   input: {
     backgroundColor: palette.card,
     borderWidth: 1,
