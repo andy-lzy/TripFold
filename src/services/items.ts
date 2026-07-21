@@ -63,6 +63,20 @@ export async function createItem(input: {
   return data as Item;
 }
 
+export async function updateItem(
+  id: string,
+  patch: Partial<Pick<Item, 'title' | 'type' | 'description'>>,
+): Promise<Item> {
+  const { data, error } = await supabase
+    .from('itinerary_items')
+    .update(patch)
+    .eq('id', id)
+    .select(COLUMNS)
+    .single();
+  if (error) throw error;
+  return data as Item;
+}
+
 export async function deleteItem(id: string): Promise<void> {
   const { error } = await supabase.from('itinerary_items').delete().eq('id', id);
   if (error) throw error;

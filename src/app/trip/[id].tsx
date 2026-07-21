@@ -17,8 +17,9 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useAuth } from '@/providers/auth-provider';
 import { deleteTrip, getTrip, updateTrip } from '@/services/trips';
 import { listDays } from '@/services/days';
-import { createItem, deleteItem, listItems, type Item, type ItemType } from '@/services/items';
+import { createItem, deleteItem, listItems, updateItem, type Item, type ItemType } from '@/services/items';
 import { DayCard } from '@/features/itinerary/DayCard';
+import { ItemEditSheet } from '@/features/itinerary/ItemEditSheet';
 import { coverGradient, dayCount, formatDateRange } from '@/features/trips/trip-display';
 import { fonts, palette, radii, spacing } from '@/theme/tokens';
 
@@ -39,6 +40,7 @@ export default function TripDetailScreen() {
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<Item | null>(null);
 
   const trip = useQuery({
     queryKey: ['trip', id],
@@ -59,14 +61,22 @@ export default function TripDetailScreen() {
   });
 
   const addItem = useMutation({
-    mutationFn: (input: { dayId: string; title: string; orderKey: string }) =>
+    mutationFn: (input: { dayId: string; title: string; type: ItemType; orderKey: string }) =>
       createItem({
         trip_id: id!,
         day_id: input.dayId,
         title: input.title,
-        type: 'place' as ItemType, // type picker arrives in step 3
+        type: input.type,
         order_key: input.orderKey,
       }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['items', id] }),
+  });
+
+  const editItem = useMutation({
+    mutationFn: (input: {
+      id: string;
+      patch: { title: string; type: ItemType; description: string | null };
+    }) => updateItem(input.id, input.patch),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['items', id] }),
   });
 
@@ -178,7 +188,10 @@ export default function TripDetailScreen() {
                 key={d.id}
                 day={d}
                 items={(itemsQuery.data ?? []).filter((it) => it.day_id === d.id)}
-                onAddItem={(dayId, title, orderKey) => addItem.mutate({ dayId, title, orderKey })}
+                onAddItem={(dayId, title, type, orderKey) =>
+                  addItem.mutate({ dayId, title, type, orderKey })
+                }
+                onEditItem={(item) => setEditingItem(item)}
                 onDeleteItem={(item) => removeItem.mutate(item)}
               />
             ))}
@@ -263,6 +276,19 @@ export default function TripDetailScreen() {
           </View>
         )}
       </ScrollView>
+
+      <ItemEditSheet
+        item={editingItem}
+        onClose={() => setEditingItem(null)}
+        onSave={(patch) => {
+          if (editingItem) editItem.mutate({ id: editingItem.id, patch });
+          setEditingItem(null);
+        }}
+        onDelete={(item) => {
+          removeItem.mutate(item);
+          setEditingItem(null);
+        }}
+      />
 
       <ConfirmDialog
         visible={confirmingDelete}
