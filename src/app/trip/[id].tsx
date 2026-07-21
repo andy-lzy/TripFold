@@ -17,6 +17,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useAuth } from '@/providers/auth-provider';
 import { deleteTrip, getTrip, updateTrip } from '@/services/trips';
 import { listDays } from '@/services/days';
+import { createItem, deleteItem, listItems, type Item, type ItemType } from '@/services/items';
 import { DayCard } from '@/features/itinerary/DayCard';
 import { coverGradient, dayCount, formatDateRange } from '@/features/trips/trip-display';
 import { fonts, palette, radii, spacing } from '@/theme/tokens';
@@ -49,6 +50,29 @@ export default function TripDetailScreen() {
     queryKey: ['days', id],
     queryFn: () => listDays(id!),
     enabled: !!session && !!id,
+  });
+
+  const itemsQuery = useQuery({
+    queryKey: ['items', id],
+    queryFn: () => listItems(id!),
+    enabled: !!session && !!id,
+  });
+
+  const addItem = useMutation({
+    mutationFn: (input: { dayId: string; title: string; orderKey: string }) =>
+      createItem({
+        trip_id: id!,
+        day_id: input.dayId,
+        title: input.title,
+        type: 'place' as ItemType, // type picker arrives in step 3
+        order_key: input.orderKey,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['items', id] }),
+  });
+
+  const removeItem = useMutation({
+    mutationFn: (item: Item) => deleteItem(item.id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['items', id] }),
   });
 
   const save = useMutation({
@@ -150,7 +174,13 @@ export default function TripDetailScreen() {
         ) : (
           <View style={{ gap: spacing.sm }}>
             {(daysQuery.data ?? []).map((d) => (
-              <DayCard key={d.id} day={d} />
+              <DayCard
+                key={d.id}
+                day={d}
+                items={(itemsQuery.data ?? []).filter((it) => it.day_id === d.id)}
+                onAddItem={(dayId, title, orderKey) => addItem.mutate({ dayId, title, orderKey })}
+                onDeleteItem={(item) => removeItem.mutate(item)}
+              />
             ))}
           </View>
         )}

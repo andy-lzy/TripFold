@@ -1,0 +1,24 @@
+import type { ItemType } from '@/services/items';
+import { categoryHues, palette } from '@/theme/tokens';
+
+/** Category dot color per item type (data color; not the semantic accent). */
+export function typeHue(type: ItemType): string {
+  switch (type) {
+    case 'food':
+      return categoryHues.eat;
+    case 'place':
+      return categoryHues.see;
+    case 'activity':
+      return categoryHues.evt;
+    case 'lodging':
+      return categoryHues.sty;
+    case 'flight':
+      return categoryHues.flt;
+    case 'transport':
+      return categoryHues.trn;
+    case 'car_rental':
+      return categoryHues.car;
+    case 'note':
+      return palette.muted;
+  }
+}
