@@ -17,6 +17,8 @@ export type ItemType =
   | 'car_rental'
   | 'note';
 
+export type Bucket = 'morning' | 'afternoon' | 'evening';
+
 export type Item = {
   id: string;
   trip_id: string;
@@ -24,12 +26,14 @@ export type Item = {
   type: ItemType;
   title: string;
   description: string | null;
-  start_time: string | null;
+  time_bucket: Bucket | null; // null = "Anytime"
+  start_time: string | null; // 'HH:MM:SS'
   order_key: string;
   created_at: string;
 };
 
-const COLUMNS = 'id,trip_id,day_id,type,title,description,start_time,order_key,created_at';
+const COLUMNS =
+  'id,trip_id,day_id,type,title,description,time_bucket,start_time,order_key,created_at';
 
 export async function listItems(tripId: string): Promise<Item[]> {
   const { data, error } = await supabase
@@ -52,6 +56,7 @@ export async function createItem(input: {
   day_id: string | null;
   title: string;
   type: ItemType;
+  time_bucket: Bucket | null;
   order_key: string;
 }): Promise<Item> {
   const { data, error } = await supabase
@@ -65,7 +70,7 @@ export async function createItem(input: {
 
 export async function updateItem(
   id: string,
-  patch: Partial<Pick<Item, 'title' | 'type' | 'description'>>,
+  patch: Partial<Pick<Item, 'title' | 'type' | 'description' | 'time_bucket' | 'start_time'>>,
 ): Promise<Item> {
   const { data, error } = await supabase
     .from('itinerary_items')

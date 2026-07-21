@@ -1,5 +1,26 @@
-import type { ItemType } from '@/services/items';
+import type { Bucket, ItemType } from '@/services/items';
 import { categoryHues, palette } from '@/theme/tokens';
+
+/** Buckets in day order; null = "Anytime". */
+export const BUCKETS: Bucket[] = ['morning', 'afternoon', 'evening'];
+
+export function bucketLabel(b: Bucket | null): string {
+  switch (b) {
+    case 'morning':
+      return 'Morning';
+    case 'afternoon':
+      return 'Afternoon';
+    case 'evening':
+      return 'Evening';
+    default:
+      return 'Anytime';
+  }
+}
+
+/** '14:05:00' → '14:05'; null → null. */
+export function formatTime(t: string | null): string | null {
+  return t ? t.slice(0, 5) : null;
+}
 
 /** All item types, in picker order. */
 export const ITEM_TYPES: ItemType[] = [

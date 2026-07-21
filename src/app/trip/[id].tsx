@@ -17,7 +17,15 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useAuth } from '@/providers/auth-provider';
 import { deleteTrip, getTrip, updateTrip } from '@/services/trips';
 import { listDays } from '@/services/days';
-import { createItem, deleteItem, listItems, updateItem, type Item, type ItemType } from '@/services/items';
+import {
+  createItem,
+  deleteItem,
+  listItems,
+  updateItem,
+  type Bucket,
+  type Item,
+  type ItemType,
+} from '@/services/items';
 import { DayCard } from '@/features/itinerary/DayCard';
 import { ItemEditSheet } from '@/features/itinerary/ItemEditSheet';
 import { coverGradient, dayCount, formatDateRange } from '@/features/trips/trip-display';
@@ -61,12 +69,19 @@ export default function TripDetailScreen() {
   });
 
   const addItem = useMutation({
-    mutationFn: (input: { dayId: string; title: string; type: ItemType; orderKey: string }) =>
+    mutationFn: (input: {
+      dayId: string;
+      title: string;
+      type: ItemType;
+      bucket: Bucket | null;
+      orderKey: string;
+    }) =>
       createItem({
         trip_id: id!,
         day_id: input.dayId,
         title: input.title,
         type: input.type,
+        time_bucket: input.bucket,
         order_key: input.orderKey,
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['items', id] }),
@@ -75,7 +90,13 @@ export default function TripDetailScreen() {
   const editItem = useMutation({
     mutationFn: (input: {
       id: string;
-      patch: { title: string; type: ItemType; description: string | null };
+      patch: {
+        title: string;
+        type: ItemType;
+        description: string | null;
+        time_bucket: Bucket | null;
+        start_time: string | null;
+      };
     }) => updateItem(input.id, input.patch),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['items', id] }),
   });
@@ -188,8 +209,8 @@ export default function TripDetailScreen() {
                 key={d.id}
                 day={d}
                 items={(itemsQuery.data ?? []).filter((it) => it.day_id === d.id)}
-                onAddItem={(dayId, title, type, orderKey) =>
-                  addItem.mutate({ dayId, title, type, orderKey })
+                onAddItem={(dayId, title, type, bucket, orderKey) =>
+                  addItem.mutate({ dayId, title, type, bucket, orderKey })
                 }
                 onEditItem={(item) => setEditingItem(item)}
                 onDeleteItem={(item) => removeItem.mutate(item)}

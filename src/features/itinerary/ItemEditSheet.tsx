@@ -10,34 +10,61 @@ import {
   View,
 } from 'react-native';
 
-import type { Item, ItemType } from '@/services/items';
+import type { Bucket, Item, ItemType } from '@/services/items';
 import { TypePicker } from '@/features/itinerary/TypePicker';
+import { BucketPicker } from '@/features/itinerary/BucketPicker';
+import { formatTime } from '@/features/itinerary/item-display';
 import { fonts, palette, radii, spacing } from '@/theme/tokens';
 
 type Props = {
   item: Item | null;
   onClose: () => void;
-  onSave: (patch: { title: string; type: ItemType; description: string | null }) => void;
+  onSave: (patch: {
+    title: string;
+    type: ItemType;
+    description: string | null;
+    time_bucket: Bucket | null;
+    start_time: string | null;
+  }) => void;
   onDelete: (item: Item) => void;
 };
+
+const TIME_RE = /^([01]?\d|2[0-3]):[0-5]\d$/;
 
 /** Bottom sheet to edit an item's title, type, and notes (or delete it). */
 export function ItemEditSheet({ item, onClose, onSave, onDelete }: Props) {
   const [title, setTitle] = useState('');
   const [type, setType] = useState<ItemType>('place');
   const [notes, setNotes] = useState('');
+  const [bucket, setBucket] = useState<Bucket | null>(null);
+  const [time, setTime] = useState('');
+  const [timeError, setTimeError] = useState(false);
 
   useEffect(() => {
     if (item) {
       setTitle(item.title);
       setType(item.type);
       setNotes(item.description ?? '');
+      setBucket(item.time_bucket);
+      setTime(formatTime(item.start_time) ?? '');
+      setTimeError(false);
     }
   }, [item]);
 
   const save = () => {
     if (!title.trim()) return;
-    onSave({ title: title.trim(), type, description: notes.trim() || null });
+    const t = time.trim();
+    if (t && !TIME_RE.test(t)) {
+      setTimeError(true);
+      return;
+    }
+    onSave({
+      title: title.trim(),
+      type,
+      description: notes.trim() || null,
+      time_bucket: bucket,
+      start_time: t || null,
+    });
   };
 
   return (
@@ -59,6 +86,23 @@ export function ItemEditSheet({ item, onClose, onSave, onDelete }: Props) {
 
             <Text style={styles.label}>TYPE</Text>
             <TypePicker value={type} onChange={setType} />
+
+            <Text style={styles.label}>TIME OF DAY</Text>
+            <BucketPicker value={bucket} onChange={setBucket} />
+
+            <Text style={styles.label}>EXACT TIME (OPTIONAL)</Text>
+            <TextInput
+              style={[styles.input, styles.timeInput, timeError && styles.inputError]}
+              value={time}
+              onChangeText={(v) => {
+                setTime(v);
+                setTimeError(false);
+              }}
+              placeholder="09:30"
+              placeholderTextColor={palette.muted}
+              inputMode="numeric"
+            />
+            {timeError ? <Text style={styles.errorText}>Use 24-hour HH:MM (e.g. 14:05)</Text> : null}
 
             <Text style={styles.label}>NOTES</Text>
             <TextInput
@@ -127,6 +171,9 @@ const styles = StyleSheet.create({
     color: palette.ink,
   },
   notes: { minHeight: 64, textAlignVertical: 'top' },
+  timeInput: { alignSelf: 'flex-start', minWidth: 110 },
+  inputError: { borderColor: palette.now },
+  errorText: { fontSize: 12, color: palette.now },
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
