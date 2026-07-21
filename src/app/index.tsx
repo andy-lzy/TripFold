@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, Redirect, useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import {
   ActivityIndicator,
   Alert,
@@ -111,13 +111,14 @@ export default function ShelfScreen() {
         )}
       </ScrollView>
 
-      <Link href="/new-trip" asChild>
-        <Pressable style={({ pressed }) => [styles.fab, pressed && { opacity: 0.9 }]}>
-          <Text style={styles.fabText}>
-            <Text style={styles.fabPlus}>+ </Text>New trip
-          </Text>
-        </Pressable>
-      </Link>
+      <Pressable
+        onPress={() => router.push('/new-trip')}
+        style={({ pressed }) => [styles.fab, pressed && { opacity: 0.9 }]}
+      >
+        <Text style={styles.fabText}>
+          <Text style={styles.fabPlus}>+ </Text>New trip
+        </Text>
+      </Pressable>
     </SafeAreaView>
   );
 }
