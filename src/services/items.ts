@@ -70,7 +70,9 @@ export async function createItem(input: {
 
 export async function updateItem(
   id: string,
-  patch: Partial<Pick<Item, 'title' | 'type' | 'description' | 'time_bucket' | 'start_time'>>,
+  patch: Partial<
+    Pick<Item, 'title' | 'type' | 'description' | 'time_bucket' | 'start_time' | 'day_id' | 'order_key'>
+  >,
 ): Promise<Item> {
   const { data, error } = await supabase
     .from('itinerary_items')
@@ -80,6 +82,12 @@ export async function updateItem(
     .single();
   if (error) throw error;
   return data as Item;
+}
+
+/** Reorder by exchanging two items' order keys (adjacent swap). */
+export async function swapItemOrder(a: Item, b: Item): Promise<void> {
+  await updateItem(a.id, { order_key: b.order_key });
+  await updateItem(b.id, { order_key: a.order_key });
 }
 
 export async function deleteItem(id: string): Promise<void> {

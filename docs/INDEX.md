@@ -26,7 +26,7 @@ The registry of every design file: what it's for, and when to update it. If a fi
 | `engineering/design_tokens.md` (or `src/theme/`) | Phase 0 | Tokens from ui_design §2 encoded for React Native |
 | `engineering/import_pipeline.md` | Phase 3 | LLM import: JSON schema, prompts, multimodal handling, preview/leftovers contract |
 | `engineering/coverage_rules.md` | Phase 2 | Exact derivation rules: night coverage, chapter transitions, overrides |
-| `qa/verify.md` | Phase 1+ | How to verify each feature end-to-end |
+| [`qa/manual_testing.md`](qa/manual_testing.md) | ✅ exists | Human-testing checklist — mobile, real input, feel; ticked as features land |
 
 ## House rules
 

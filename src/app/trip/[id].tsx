@@ -18,9 +18,11 @@ import { useAuth } from '@/providers/auth-provider';
 import { deleteTrip, getTrip, updateTrip } from '@/services/trips';
 import { listDays } from '@/services/days';
 import {
+  appendOrderKey,
   createItem,
   deleteItem,
   listItems,
+  swapItemOrder,
   updateItem,
   type Bucket,
   type Item,
@@ -96,8 +98,15 @@ export default function TripDetailScreen() {
         description: string | null;
         time_bucket: Bucket | null;
         start_time: string | null;
+        day_id: string | null;
+        order_key?: string;
       };
     }) => updateItem(input.id, input.patch),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['items', id] }),
+  });
+
+  const reorder = useMutation({
+    mutationFn: ({ a, b }: { a: Item; b: Item }) => swapItemOrder(a, b),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['items', id] }),
   });
 
@@ -214,6 +223,7 @@ export default function TripDetailScreen() {
                 }
                 onEditItem={(item) => setEditingItem(item)}
                 onDeleteItem={(item) => removeItem.mutate(item)}
+                onReorder={(a, b) => reorder.mutate({ a, b })}
               />
             ))}
           </View>
@@ -300,9 +310,16 @@ export default function TripDetailScreen() {
 
       <ItemEditSheet
         item={editingItem}
+        days={daysQuery.data ?? []}
         onClose={() => setEditingItem(null)}
         onSave={(patch) => {
-          if (editingItem) editItem.mutate({ id: editingItem.id, patch });
+          if (editingItem) {
+            const movedDay = patch.day_id !== editingItem.day_id;
+            const order_key = movedDay
+              ? appendOrderKey((itemsQuery.data ?? []).filter((it) => it.day_id === patch.day_id))
+              : undefined;
+            editItem.mutate({ id: editingItem.id, patch: { ...patch, order_key } });
+          }
           setEditingItem(null);
         }}
         onDelete={(item) => {

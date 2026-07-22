@@ -21,14 +21,23 @@ type Props = {
   ) => void;
   onEditItem: (item: Item) => void;
   onDeleteItem: (item: Item) => void;
+  onReorder: (a: Item, b: Item) => void;
 };
 
 function ItemRow({
   item,
+  canUp,
+  canDown,
+  onUp,
+  onDown,
   onEdit,
   onDelete,
 }: {
   item: Item;
+  canUp: boolean;
+  canDown: boolean;
+  onUp: () => void;
+  onDown: () => void;
   onEdit: (i: Item) => void;
   onDelete: (i: Item) => void;
 }) {
@@ -42,6 +51,12 @@ function ItemRow({
           {item.title}
         </Text>
       </Pressable>
+      <Pressable onPress={onUp} disabled={!canUp} hitSlop={8} style={styles.arrow}>
+        <Text style={[styles.arrowText, !canUp && styles.arrowOff]}>↑</Text>
+      </Pressable>
+      <Pressable onPress={onDown} disabled={!canDown} hitSlop={8} style={styles.arrow}>
+        <Text style={[styles.arrowText, !canDown && styles.arrowOff]}>↓</Text>
+      </Pressable>
       <Pressable onPress={() => onDelete(item)} hitSlop={10} style={styles.remove}>
         <Text style={styles.removeText}>×</Text>
       </Pressable>
@@ -49,8 +64,38 @@ function ItemRow({
   );
 }
 
+/** Renders an ordered group of items with reorder wired to its neighbors. */
+function ItemGroup({
+  group,
+  onEditItem,
+  onDeleteItem,
+  onReorder,
+}: {
+  group: Item[];
+  onEditItem: (i: Item) => void;
+  onDeleteItem: (i: Item) => void;
+  onReorder: (a: Item, b: Item) => void;
+}) {
+  return (
+    <>
+      {group.map((item, i) => (
+        <ItemRow
+          key={item.id}
+          item={item}
+          canUp={i > 0}
+          canDown={i < group.length - 1}
+          onUp={() => onReorder(item, group[i - 1])}
+          onDown={() => onReorder(item, group[i + 1])}
+          onEdit={onEditItem}
+          onDelete={onDeleteItem}
+        />
+      ))}
+    </>
+  );
+}
+
 /** A single day: header, its items (grouped by bucket when any are set), add row. */
-export function DayCard({ day, items, onAddItem, onEditItem, onDeleteItem }: Props) {
+export function DayCard({ day, items, onAddItem, onEditItem, onDeleteItem, onReorder }: Props) {
   const dateLabel = formatDayDate(day.date);
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState('');
@@ -81,9 +126,12 @@ export function DayCard({ day, items, onAddItem, onEditItem, onDeleteItem }: Pro
         <Text style={styles.empty}>Nothing planned yet</Text>
       ) : !anyBucketed ? (
         <View style={styles.items}>
-          {items.map((item) => (
-            <ItemRow key={item.id} item={item} onEdit={onEditItem} onDelete={onDeleteItem} />
-          ))}
+          <ItemGroup
+            group={items}
+            onEditItem={onEditItem}
+            onDeleteItem={onDeleteItem}
+            onReorder={onReorder}
+          />
         </View>
       ) : (
         <View style={styles.groups}>
@@ -93,9 +141,12 @@ export function DayCard({ day, items, onAddItem, onEditItem, onDeleteItem }: Pro
             return (
               <View key={b ?? 'anytime'} style={styles.group}>
                 <Text style={styles.groupLabel}>{bucketLabel(b).toUpperCase()}</Text>
-                {group.map((item) => (
-                  <ItemRow key={item.id} item={item} onEdit={onEditItem} onDelete={onDeleteItem} />
-                ))}
+                <ItemGroup
+                  group={group}
+                  onEditItem={onEditItem}
+                  onDeleteItem={onDeleteItem}
+                  onReorder={onReorder}
+                />
               </View>
             );
           })}
@@ -182,6 +233,9 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4, flexShrink: 0 },
   time: { fontFamily: fonts.mono, fontSize: 11, color: palette.muted, flexShrink: 0 },
   itemTitle: { flex: 1, fontSize: 14, color: palette.ink },
+  arrow: { paddingHorizontal: 3 },
+  arrowText: { fontSize: 15, color: palette.muted, lineHeight: 20 },
+  arrowOff: { color: palette.line },
   remove: { paddingHorizontal: spacing.xs },
   removeText: { fontSize: 18, color: palette.muted, lineHeight: 20 },
   addToggle: { marginTop: spacing.xs, alignSelf: 'flex-start' },

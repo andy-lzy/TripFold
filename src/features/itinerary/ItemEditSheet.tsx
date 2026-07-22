@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 
+import type { TripDay } from '@/services/days';
 import type { Bucket, Item, ItemType } from '@/services/items';
 import { TypePicker } from '@/features/itinerary/TypePicker';
 import { BucketPicker } from '@/features/itinerary/BucketPicker';
@@ -18,6 +19,7 @@ import { fonts, palette, radii, spacing } from '@/theme/tokens';
 
 type Props = {
   item: Item | null;
+  days: TripDay[];
   onClose: () => void;
   onSave: (patch: {
     title: string;
@@ -25,6 +27,7 @@ type Props = {
     description: string | null;
     time_bucket: Bucket | null;
     start_time: string | null;
+    day_id: string | null;
   }) => void;
   onDelete: (item: Item) => void;
 };
@@ -32,12 +35,13 @@ type Props = {
 const TIME_RE = /^([01]?\d|2[0-3]):[0-5]\d$/;
 
 /** Bottom sheet to edit an item's title, type, and notes (or delete it). */
-export function ItemEditSheet({ item, onClose, onSave, onDelete }: Props) {
+export function ItemEditSheet({ item, days, onClose, onSave, onDelete }: Props) {
   const [title, setTitle] = useState('');
   const [type, setType] = useState<ItemType>('place');
   const [notes, setNotes] = useState('');
   const [bucket, setBucket] = useState<Bucket | null>(null);
   const [time, setTime] = useState('');
+  const [dayId, setDayId] = useState<string | null>(null);
   const [timeError, setTimeError] = useState(false);
 
   useEffect(() => {
@@ -47,6 +51,7 @@ export function ItemEditSheet({ item, onClose, onSave, onDelete }: Props) {
       setNotes(item.description ?? '');
       setBucket(item.time_bucket);
       setTime(formatTime(item.start_time) ?? '');
+      setDayId(item.day_id);
       setTimeError(false);
     }
   }, [item]);
@@ -64,6 +69,7 @@ export function ItemEditSheet({ item, onClose, onSave, onDelete }: Props) {
       description: notes.trim() || null,
       time_bucket: bucket,
       start_time: t || null,
+      day_id: dayId,
     });
   };
 
@@ -103,6 +109,29 @@ export function ItemEditSheet({ item, onClose, onSave, onDelete }: Props) {
               inputMode="numeric"
             />
             {timeError ? <Text style={styles.errorText}>Use 24-hour HH:MM (e.g. 14:05)</Text> : null}
+
+            {days.length > 1 ? (
+              <>
+                <Text style={styles.label}>DAY</Text>
+                <View style={styles.dayRow}>
+                  {days.map((d) => {
+                    const active = d.id === dayId;
+                    return (
+                      <Pressable
+                        key={d.id}
+                        onPress={() => setDayId(d.id)}
+                        style={[styles.dayChip, active && styles.dayChipActive]}
+                        hitSlop={4}
+                      >
+                        <Text style={[styles.dayChipText, active && styles.dayChipTextActive]}>
+                          Day {d.day_number}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </>
+            ) : null}
 
             <Text style={styles.label}>NOTES</Text>
             <TextInput
@@ -174,6 +203,18 @@ const styles = StyleSheet.create({
   timeInput: { alignSelf: 'flex-start', minWidth: 110 },
   inputError: { borderColor: palette.now },
   errorText: { fontSize: 12, color: palette.now },
+  dayRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  dayChip: {
+    borderWidth: 1,
+    borderColor: palette.line,
+    borderRadius: radii.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: palette.card,
+  },
+  dayChipActive: { borderColor: palette.ink, backgroundColor: palette.ink },
+  dayChipText: { fontFamily: fonts.mono, fontSize: 12, color: palette.muted },
+  dayChipTextActive: { color: '#fff', fontWeight: '700' },
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
