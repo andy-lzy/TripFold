@@ -33,3 +33,16 @@ The UX-review trust-breakers ([`design/ux_review.md`](design/ux_review.md) A1–
 - **De-prioritized**: "generate a trip from a prompt" (ChatGPT owns generation; we own import → track → follow → share).
 - **Named non-goals**: OTA/price-shopping features; flight-status alerting (for now — Flighty's turf, needs data providers); full expense splitting (for now — revisit at Phase 6; per-item cost fields already exist).
 - **UX-review C-items**: C1–C3, C7 inside Phase 2; C8 in Phase 5; C4 in Phase 6; C5 in Phase 7; C6 is a token rule from Phase 0; C9/C10 in Phase 9. See [`design/ux_review.md`](design/ux_review.md).
+
+## Phase 1 polish backlog (from user feedback, 2026-07-21/22)
+
+Small items surfaced while using the built itinerary. Decide/build alongside Phase 2.
+
+| # | Item | Notes / recommendation |
+|---|---|---|
+| P1 | new-trip form allows end < start | Real bug (edit-trip form already guards it). Add the same `end ≥ start` check. Cheap. |
+| P2 | Item delete has no confirm/undo | **Recommend undo toast** ("Deleted · Undo", soft-restore) over a confirm dialog — items are frequent/low-stakes, and this seeds the collab undo/soft-delete pattern (design already calls for it). Trips keep the confirm dialog. *User to confirm direction.* |
+| P3 | Reorder (↑/↓) feels laggy | Two sequential writes + refetch. Fix with an **optimistic update** — reorder instantly, sync in background. Independent of drag. |
+| P4 | Auto-sort by exact time | Within a bucket, items with a `start_time` sort chronologically; untimed keep manual order. |
+| P5 | Real drag-and-drop reorder (incl. across days/Ideas) | Already designed as the primary gesture (ui_design §4 "Drag with lift"); arrows + move-menu are the deliberate web/accessibility fallback (product_design §6 flags RN-web drag as unreliable). Build **native-first** with device builds. |
+| P6 | Calendar range picker for trip dates | Phase 2 (replaces the raw YYYY-MM-DD text inputs). |

@@ -8,9 +8,27 @@ TripFold: mobile-first trip planning & tracking app. Positioning: **"where your 
 
 This is the v2 fresh start (2026-07). The old email-first codebase is archived at `C:\Projects\TripFold-old` — reference only (its email parsers get ported in Phase 8; everything else there, including its CLAUDE.md and multi-agent docs, is superseded).
 
-## Current state
+## Current state (2026-07-22)
 
-Design complete; **no app code yet — Phase 0 (scaffolding) is the next work**. See `docs/roadmap.md` for phases; MVP = Phases 0–4.
+**Phases 0 and 1 are built and verified.** The app runs on web (Expo, `npx expo start --web --port 8090`) against the real Supabase project.
+- **Phase 0**: magic-link auth, trip CRUD, magazine shelf (covers, Now/Upcoming/Past), edit-trip-details with day regrow.
+- **Phase 1 (itinerary core, complete)**: days materialized from dates; typed color-coded items (place/food/activity/lodging/flight/transport/car_rental/note); part-of-day buckets (Morning/Afternoon/Evening) + optional exact time; reorder within a day (↑/↓); move items between days and to/from an **Ideas** bucket; item edit sheet.
+
+**Next major work: Phase 2** — opens with the **per-type booking forms** (flight/car/stay/event get real fields under the WHEN→WHERE→PROOF grammar, ui_design §3.5b), then the booking-coverage dashboard. See `docs/roadmap.md`.
+
+**Pending polish backlog** (from user feedback 2026-07-21/22, see roadmap.md "Phase 1 polish backlog") — decide/build before or alongside Phase 2:
+1. new-trip form: guard end ≥ start (edit form already does; create form doesn't — a real bug)
+2. item delete → **undo toast** (leaning this way vs a confirm dialog; user to confirm direction)
+3. reorder feels laggy (2 sequential writes + refetch) → optimistic update
+4. auto-sort items by exact time within a bucket
+5. real drag-and-drop reorder (incl. across days/Ideas) — deferred to native builds (RN-web drag is unreliable; arrows + move-menu are the current fallback, as designed)
+6. calendar range picker for dates → Phase 2
+
+## Testing / dev notes
+
+- Manual-test checklist: `docs/qa/manual_testing.md`.
+- E2E in the in-app browser: sign-in uses magic link, so for automated testing mint a session with `node scripts/e2e-session.mjs <service_key> <anon_key> <email>` and inject it into localStorage (`sb-<ref>-auth-token`). Always clean up the test user + trips afterward. `.e2e-session.json` is gitignored.
+- Known RN-web gotcha (already hit): `Modal animationType="slide"` renders offset ~1 viewport down on tall pages — use `"fade"`. Bottom sheets need a height-bounded ScrollView so actions stay reachable.
 
 ## Stack (decided — don't relitigate; see docs/decisions.md)
 
