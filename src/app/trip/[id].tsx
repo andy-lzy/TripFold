@@ -72,7 +72,7 @@ export default function TripDetailScreen() {
 
   const addItem = useMutation({
     mutationFn: (input: {
-      dayId: string;
+      dayId: string | null;
       title: string;
       type: ItemType;
       bucket: Bucket | null;
@@ -213,6 +213,16 @@ export default function TripDetailScreen() {
           <ActivityIndicator color={palette.ink} style={{ marginTop: spacing.lg }} />
         ) : (
           <View style={{ gap: spacing.sm }}>
+            <DayCard
+              day={null}
+              items={(itemsQuery.data ?? []).filter((it) => it.day_id === null)}
+              onAddItem={(dayId, title, type, bucket, orderKey) =>
+                addItem.mutate({ dayId, title, type, bucket, orderKey })
+              }
+              onEditItem={(item) => setEditingItem(item)}
+              onDeleteItem={(item) => removeItem.mutate(item)}
+              onReorder={(a, b) => reorder.mutate({ a, b })}
+            />
             {(daysQuery.data ?? []).map((d) => (
               <DayCard
                 key={d.id}

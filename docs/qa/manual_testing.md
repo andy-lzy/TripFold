@@ -53,6 +53,10 @@ Legend: ☐ not yet checked · ✅ works · ⚠️ issue (note it)
 - ☐ Reorder holds after refresh
 - ☐ Edit sheet → DAY picker moves an item to another day (appears at that day's end)
 - ☐ Moved item persists on the new day after refresh
+### Ideas bucket (step 6)
+- ☐ An ✦ IDEAS card sits above Day 1; add items to it directly (no time-of-day picker there)
+- ☐ Edit sheet → DAY picker has an "Ideas" option; move a day item to Ideas and back
+- ☐ Edit sheet scrolls when tall; Save is always reachable (esp. on a short screen / with keyboard up)
 
 ## Feel / polish (subjective — note anything that bugs you)
 - ☐ Typing in inputs feels responsive (no lag, cursor jumps)

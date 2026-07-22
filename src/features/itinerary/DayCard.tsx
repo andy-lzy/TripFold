@@ -10,10 +10,11 @@ import { BucketPicker } from '@/features/itinerary/BucketPicker';
 import { fonts, palette, radii, spacing } from '@/theme/tokens';
 
 type Props = {
-  day: TripDay;
+  /** null = the Ideas bucket (unscheduled wishes). */
+  day: TripDay | null;
   items: Item[];
   onAddItem: (
-    dayId: string,
+    dayId: string | null,
     title: string,
     type: ItemType,
     bucket: Bucket | null,
@@ -96,7 +97,8 @@ function ItemGroup({
 
 /** A single day: header, its items (grouped by bucket when any are set), add row. */
 export function DayCard({ day, items, onAddItem, onEditItem, onDeleteItem, onReorder }: Props) {
-  const dateLabel = formatDayDate(day.date);
+  const isIdeas = !day;
+  const dateLabel = day ? formatDayDate(day.date) : null;
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState('');
   const [type, setType] = useState<ItemType>('place');
@@ -108,22 +110,29 @@ export function DayCard({ day, items, onAddItem, onEditItem, onDeleteItem, onReo
       setAdding(false);
       return;
     }
-    onAddItem(day.id, title, type, bucket, appendOrderKey(items));
+    onAddItem(day ? day.id : null, title, type, isIdeas ? null : bucket, appendOrderKey(items));
     setText(''); // stay open; keep type + bucket for quick multi-add
   };
 
-  const anyBucketed = items.some((i) => i.time_bucket);
+  // Ideas items are unscheduled, so no bucket grouping.
+  const anyBucketed = !isIdeas && items.some((i) => i.time_bucket);
 
   return (
-    <View style={styles.card}>
-      <View style={styles.header}>
-        <Text style={styles.dayNo}>DAY {day.day_number}</Text>
-        {dateLabel ? <Text style={styles.date}>{dateLabel}</Text> : null}
-      </View>
-      {day.title ? <Text style={styles.title}>{day.title}</Text> : null}
+    <View style={[styles.card, isIdeas && styles.ideasCard]}>
+      {isIdeas ? (
+        <Text style={styles.ideasLabel}>✦ IDEAS</Text>
+      ) : (
+        <View style={styles.header}>
+          <Text style={styles.dayNo}>DAY {day.day_number}</Text>
+          {dateLabel ? <Text style={styles.date}>{dateLabel}</Text> : null}
+        </View>
+      )}
+      {day?.title ? <Text style={styles.title}>{day.title}</Text> : null}
 
       {items.length === 0 && !adding ? (
-        <Text style={styles.empty}>Nothing planned yet</Text>
+        <Text style={styles.empty}>
+          {isIdeas ? 'Things you might do — not on a day yet' : 'Nothing planned yet'}
+        </Text>
       ) : !anyBucketed ? (
         <View style={styles.items}>
           <ItemGroup
@@ -156,7 +165,7 @@ export function DayCard({ day, items, onAddItem, onEditItem, onDeleteItem, onReo
       {adding ? (
         <View style={styles.addBox}>
           <TypePicker value={type} onChange={setType} />
-          <BucketPicker value={bucket} onChange={setBucket} />
+          {!isIdeas ? <BucketPicker value={bucket} onChange={setBucket} /> : null}
           <View style={styles.addRow}>
             <TextInput
               style={styles.addInput}
@@ -200,6 +209,14 @@ const styles = StyleSheet.create({
     borderRadius: radii.card,
     padding: spacing.md,
     gap: spacing.xs,
+  },
+  ideasCard: { backgroundColor: palette.cloud, borderStyle: 'dashed' },
+  ideasLabel: {
+    fontFamily: fonts.mono,
+    fontSize: 11,
+    letterSpacing: 1.4,
+    fontWeight: '700',
+    color: palette.now,
   },
   header: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
   dayNo: {

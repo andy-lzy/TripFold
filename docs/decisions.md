@@ -26,4 +26,6 @@ One line of context: this log exists so decisions don't get relitigated. Each en
 
 | D19 | **Reversibility principle**: lock only one-way doors now (language/framework, DB + schema + RLS model, identity, platform strategy, data conventions); everything swappable (LLM, geocoding, tiles, routing, push, export mechanism) sits behind a one-module adapter seam with a noted default, decided at the phase that needs it | Decision rigor belongs where replacement is expensive; defaults ≠ commitments | product_design §6 |
 
+| D20 | **Booking-type forms stay in Phase 2**; Phase 1 keeps the generic title-based item | Raised when the generic add-input looked wrong for flight/car. Design already solves it (ui_design §3.5b: per-type WHEN→WHERE→PROOF fields); it's a sequencing call. Finish Phase 1 (Ideas bucket) first, then build per-type booking forms in Phase 2 — which should also handle the plan-first placeholder→detail transition (booking items sketched now get their real fields there). | ui_design §3.5b; roadmap Phase 2 |
+
 Open questions (not yet decided): app naming ("TripFold" vs alternatives); fuzzy-dates UX depth. Deferred-by-design choices live in product_design §6 "Swappable" table with their decide-at phases.

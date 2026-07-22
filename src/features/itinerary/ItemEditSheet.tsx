@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
-  KeyboardAvoidingView,
+  Dimensions,
   Modal,
-  Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -74,12 +74,17 @@ export function ItemEditSheet({ item, days, onClose, onSave, onDelete }: Props) 
   };
 
   return (
-    <Modal visible={!!item} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={!!item} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <Pressable style={styles.sheet} onPress={() => {}}>
-            <View style={styles.grab} />
-            <Text style={styles.heading}>Edit item</Text>
+        <Pressable style={styles.sheet} onPress={() => {}}>
+          <View style={styles.grab} />
+          <ScrollView
+            style={{ maxHeight: Dimensions.get('window').height * 0.8 }}
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+              <Text style={styles.heading}>Edit item</Text>
 
             <Text style={styles.label}>TITLE</Text>
             <TextInput
@@ -110,28 +115,33 @@ export function ItemEditSheet({ item, days, onClose, onSave, onDelete }: Props) 
             />
             {timeError ? <Text style={styles.errorText}>Use 24-hour HH:MM (e.g. 14:05)</Text> : null}
 
-            {days.length > 1 ? (
-              <>
-                <Text style={styles.label}>DAY</Text>
-                <View style={styles.dayRow}>
-                  {days.map((d) => {
-                    const active = d.id === dayId;
-                    return (
-                      <Pressable
-                        key={d.id}
-                        onPress={() => setDayId(d.id)}
-                        style={[styles.dayChip, active && styles.dayChipActive]}
-                        hitSlop={4}
-                      >
-                        <Text style={[styles.dayChipText, active && styles.dayChipTextActive]}>
-                          Day {d.day_number}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </>
-            ) : null}
+            <Text style={styles.label}>DAY</Text>
+            <View style={styles.dayRow}>
+              <Pressable
+                onPress={() => setDayId(null)}
+                style={[styles.dayChip, dayId === null && styles.dayChipActive]}
+                hitSlop={4}
+              >
+                <Text style={[styles.dayChipText, dayId === null && styles.dayChipTextActive]}>
+                  Ideas
+                </Text>
+              </Pressable>
+              {days.map((d) => {
+                const active = d.id === dayId;
+                return (
+                  <Pressable
+                    key={d.id}
+                    onPress={() => setDayId(d.id)}
+                    style={[styles.dayChip, active && styles.dayChipActive]}
+                    hitSlop={4}
+                  >
+                    <Text style={[styles.dayChipText, active && styles.dayChipTextActive]}>
+                      Day {d.day_number}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
 
             <Text style={styles.label}>NOTES</Text>
             <TextInput
@@ -143,33 +153,41 @@ export function ItemEditSheet({ item, days, onClose, onSave, onDelete }: Props) 
               multiline
             />
 
-            <View style={styles.actions}>
-              <Pressable onPress={() => item && onDelete(item)} hitSlop={8}>
-                <Text style={styles.delete}>Delete</Text>
-              </Pressable>
-              <View style={styles.rightActions}>
-                <Pressable onPress={onClose} hitSlop={8}>
-                  <Text style={styles.cancel}>Cancel</Text>
+              <View style={styles.actions}>
+                <Pressable onPress={() => item && onDelete(item)} hitSlop={8}>
+                  <Text style={styles.delete}>Delete</Text>
                 </Pressable>
-                <Pressable onPress={save} style={styles.saveBtn} hitSlop={8}>
-                  <Text style={styles.saveText}>Save</Text>
-                </Pressable>
+                <View style={styles.rightActions}>
+                  <Pressable onPress={onClose} hitSlop={8}>
+                    <Text style={styles.cancel}>Cancel</Text>
+                  </Pressable>
+                  <Pressable onPress={save} style={styles.saveBtn} hitSlop={8}>
+                    <Text style={styles.saveText}>Save</Text>
+                  </Pressable>
+                </View>
               </View>
-            </View>
-          </Pressable>
-        </KeyboardAvoidingView>
+          </ScrollView>
+        </Pressable>
       </Pressable>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(12,17,32,0.45)', justifyContent: 'flex-end' },
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(12,17,32,0.45)',
+    justifyContent: 'flex-end',
+    zIndex: 100, // keep the sheet above the page's scroll content on web
+  },
   sheet: {
     backgroundColor: palette.cloud,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    padding: spacing.xl,
+    paddingTop: spacing.md,
+  },
+  scrollContent: {
+    paddingHorizontal: spacing.xl,
     paddingBottom: spacing.xl + spacing.lg,
     gap: spacing.sm,
   },
