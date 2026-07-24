@@ -15,7 +15,7 @@ A mobile-first trip planning & tracking app (Expo React Native + Supabase). Not 
 
 ## Status
 
-**Design phase complete** (2026-07-19) — Phase 0 (app scaffolding) is next.
+**Phases 0–1 complete and polished; Phase 2 (booking coverage) designed, next to build** (2026-07-23). Phase 0 (auth, trip CRUD, magazine shelf) and Phase 1 (itinerary core: typed items, part-of-day buckets, Ideas bucket, reorder, web drag-and-drop) are built; Phase 2 design is settled in `docs/decisions.md` (D22–D27).
 Previous incarnation (email-first booking aggregator) archived at `../TripFold-old`.
 
 ## Documentation

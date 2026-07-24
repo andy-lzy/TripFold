@@ -94,6 +94,7 @@ The plan itself declares which bookings should exist, so the bookings tab is a *
 
 **Screen layout** (mockup screen 05) — **category sections, each a coverage report** (plan vs booked per kind, so a single missing hotel night is instantly visible):
 - Progress header: "5 OF 7 BOOKED" + slim teal bar — prep anxiety, quantified away.
+- **Trip cost** (D27): a quiet total + automatic category breakdown (by booking type) from booking-item costs — bookings only, auto-filled by import, shareable. No food/incidental spend, no splitting (that's Phase 6).
 - **STAYS — "8 OF 9 NIGHTS"**: a **nights coverage bar** (one segment per trip night, teal = covered by a stay's span, dashed gold = uncovered), then rows: gaps as dashed-gold rows with an Add chip ("Night of Sep 18 · no stay"), booked stays as slim rows with a category color spine and a teal ✓.
 - **TRANSIT — "2 OF 3 LEGS"**: one row per leg the plan implies (chapter transitions + home↔trip). Booked legs ✓ with carrier/conf; missing legs are gold Add rows ("Return · Osaka → SF · FROM YOUR PLAN").
 - **EVENTS — "1 OF 1 TICKETED"**: ticketed ✓ vs unticketed gold rows.
@@ -115,6 +116,8 @@ Booking kinds are genuinely different objects; the design honors the difference 
 | **CAR** rental | **span, two endpoints** | pickup datetime → drop-off datetime | pickup place + drop-off place (may differ) | driver name; needs usually OPTIONAL | at both ends + "Driving" footer between |
 
 Detail page grammar (mockup screen 07, shown as a Stay): serif title + mono kind line → WHEN card (two-column with arrow, nights chip) → WHERE card (address + mini dark-map chip) → PROOF card (perforated-stub styling: conf code, status pill, attachment chip) → action row (Directions · Call · Copy code) → "In your plan" line showing where the booking touches the rail. The PROOF block is identical across all five kinds — proof always looks like proof.
+
+**Kind ≠ item type** (D22): the five *kinds* are booking-form shapes **derived from an item's `type`**, not a second field the user picks. FLT←`flight`, TRN←`transport`, STY←`lodging`, CAR←`car_rental`, EVT←a **ticketed `activity`**. There is no separate `event` type — an `activity` gains the moment/ticket fields when its `booking_state` says it needs a ticket (idea→planned→ticketed, no re-typing); a restaurant is `food` with an optional reservation. The coverage EVENTS section keys off "needs ticket" (`booking_state`), not the literal type, so a timed-entry zoo counts and a free concert doesn't. **PROOF file/QR is designed now but filled later** — it arrives via import (Phase 3 screenshot / Phase 8 email; the source image *is* the ticket), text proof (code/status) ships in Phase 2 (D26).
 
 ### 3.6 Share — *pain: easy to share*
 - Sheet rises over the trip's own cover — **what you share looks like where you're going**.
@@ -161,7 +164,8 @@ Architecture is already collab-ready (`trip_members`, row-per-item, realtime —
 
 ## 6. Real-Photo Strategy (post-mockup)
 
-- MVP: destination photo via Unsplash API at trip creation (Tripsy's pattern — background updates live as you type destination), user can swap or upload. Curated gradient set as offline/no-match fallback.
+- **Covers now**: the `destination` field is removed (D24), so covers default to **name-derived gradients** (`coverGradient`, deterministic + always on-brand). No photo fetch at creation, no destination to type.
+- **Photos later (Phase 4+)**: an optional cover image derived from a place the user picked or their located plan items (stays/places), with a manual swap/upload — Unsplash search keyed on *that*, gradient as fallback. Never keyed on a typed-in destination. (Original Tripsy-style "photo updates as you type destination" is dropped along with the field.)
 - All photography rendered through the same treatment (grain + bottom scrim + glass chips) so mixed sources still look like one app.
 
 ## 7. Open Questions

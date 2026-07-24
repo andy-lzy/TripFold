@@ -8,21 +8,14 @@ TripFold: mobile-first trip planning & tracking app. Positioning: **"where your 
 
 This is the v2 fresh start (2026-07). The old email-first codebase is archived at `C:\Projects\TripFold-old` — reference only (its email parsers get ported in Phase 8; everything else there, including its CLAUDE.md and multi-agent docs, is superseded).
 
-## Current state (2026-07-22)
+## Current state (2026-07-23)
 
-**Phases 0 and 1 are built and verified.** The app runs on web (Expo, `npx expo start --web --port 8090`) against the real Supabase project.
+**Phases 0 and 1 complete + polished. Phase 2 fully designed (D22–D27), not yet built.** The app runs on web (Expo, `npx expo start --web --port 8090`) against the real Supabase project.
 - **Phase 0**: magic-link auth, trip CRUD, magazine shelf (covers, Now/Upcoming/Past), edit-trip-details with day regrow.
-- **Phase 1 (itinerary core, complete)**: days materialized from dates; typed color-coded items (place/food/activity/lodging/flight/transport/car_rental/note); part-of-day buckets (Morning/Afternoon/Evening) + optional exact time; reorder within a day (↑/↓); move items between days and to/from an **Ideas** bucket; item edit sheet.
+- **Phase 1 (itinerary core, complete)**: days materialized from dates; typed color-coded items (place/food/activity/lodging/flight/transport/car_rental/note); part-of-day buckets (Morning/Afternoon/Evening) + optional exact time; move items between days and to/from an **Ideas** bucket; item edit sheet.
+- **Phase 1 polish backlog done** (commit `9abef1b`): P1 new-trip end≥start guard; P2 undo-toast delete (deferred delete + restore, `components/Toast.tsx`); P3 optimistic reorder; P4 time-based auto-placement on save (`placeByTime`, edit-sheet bucket follows time); **P5 web drag-and-drop** via `@dnd-kit` behind a platform split (`ItineraryBoard.web.tsx` + `WebDayCard.tsx`; native keeps arrow `ItineraryBoard.tsx`/`DayCard.tsx`). *Web drag typechecks + bundles clean but is not yet interactively verified.* Native drag still deferred to device builds. P6 calendar picker → Phase 2.
 
-**Next major work: Phase 2** — opens with the **per-type booking forms** (flight/car/stay/event get real fields under the WHEN→WHERE→PROOF grammar, ui_design §3.5b), then the booking-coverage dashboard. See `docs/roadmap.md`.
-
-**Pending polish backlog** (from user feedback 2026-07-21/22, see roadmap.md "Phase 1 polish backlog") — decide/build before or alongside Phase 2:
-1. new-trip form: guard end ≥ start (edit form already does; create form doesn't — a real bug)
-2. item delete → **undo toast** (leaning this way vs a confirm dialog; user to confirm direction)
-3. reorder feels laggy (2 sequential writes + refetch) → optimistic update
-4. auto-sort items by exact time within a bucket
-5. real drag-and-drop reorder (incl. across days/Ideas) — deferred to native builds (RN-web drag is unreliable; arrows + move-menu are the current fallback, as designed)
-6. calendar range picker for dates → Phase 2
+**Next major work: Phase 2 — Booking coverage.** Design is settled (see decisions D22–D27); build sequence in the plan. Key resolutions: one flexible `activity` type with ticketing as a `booking_state` attribute (no `event` type, D22); coverage derived from the plan, not a `destination` (removed, D24) — nights from dates + seeded outbound/return legs, gaps computed / dismissals stored (D23); Itinerary|Bookings tab + dedicated per-booking detail pages (D25); text proof now, file/QR proof via import (D26); booking-only cost total + auto categories (D27). **Booking schema already exists** in `init.sql` — near-zero migration (only a small dismissal-override column in the coverage step). Build order: data layer → per-type forms → detail page → booking→plan rendering → Bookings tab → coverage engine + `coverage_rules.md` → dashboard → P6 calendar picker + remove destination. See `docs/roadmap.md` + `docs/decisions.md`.
 
 ## Testing / dev notes
 

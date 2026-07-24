@@ -52,8 +52,8 @@ Core jobs-to-be-done:
 ### Tier 1 — Core (MVP is useless without these)
 
 #### 3.1 Trips
-- Create a trip in one screen: name, destination(s) (free text + optional geocoded place), start/end dates (dates can be fuzzy/TBD — planning often starts before dates are fixed).
-- Trip list: cards grouped **Upcoming / Ongoing / Past**, with cover image (auto from destination, user-overridable), date range, day count, destination.
+- Create a trip in one screen: name + start/end dates (dates can be fuzzy/TBD — planning often starts before dates are fixed). **No destination field** (D24): trip structure comes from the plan, not a declared place; a calendar range picker replaces raw date inputs (Phase 2, P6).
+- Trip list: cards grouped **Upcoming / Ongoing / Past**, with cover image (name-derived gradient now; place/plan-derived photo + manual override later, D24), date range, day count.
 - Trip status is *derived* from dates, never manually managed.
 - A trip with zero content is valid. (Direct reversal of v1's "trip must have a booking" rule.)
 
@@ -115,7 +115,7 @@ Postgres (Supabase). Server is the source of truth; client caches for offline *r
 CREATE TABLE trips (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name          TEXT NOT NULL,
-  destination   TEXT,                  -- display string, e.g. "Japan — Tokyo & Kyoto"
+  destination   TEXT,                  -- DEMOTED (D24): removed from the UI; column kept but unused; covers derive from name. Structure comes from the plan, not this field.
   start_date    DATE,                  -- nullable: dates can be TBD while sketching
   end_date      DATE,
   cover_url     TEXT,
@@ -187,7 +187,10 @@ CREATE TABLE share_links (
 ```
 
 Notes:
-- **Plan-first bookings**: booking-like items (flight/lodging/transport/car_rental/ticketed event) can exist as *placeholders* — sketched in the plan with `booking_state = 'needed'` and no confirmation. The Bookings tab derives a checklist from these plus computed gaps (trip nights not covered by any lodging span; chapter transitions with no transport item). `optional`/`skipped` states let users dismiss legitimate choices (e.g. "car for the day trip") without nagging. See `ui_design.md` §3.5.
+- **Plan-first bookings**: booking-like items (flight/lodging/transport/car_rental/ticketed activity) can exist as *placeholders* — sketched in the plan with `booking_state = 'needed'` and no confirmation. The Bookings tab derives a checklist from these plus **computed gaps** (Phase-2 resolution, D23): trip nights not covered by any lodging span (nights come from trip **dates**, no city concept); **seeded outbound/return legs** from the first/last day, dismissible ("Not needed"). Mid-trip inter-city legs wait for geocoding (Phase 4). **Gaps are computed/virtual; only bookings and dismissals persist** (night override + trip-level leg flags — the one small Phase-2 migration). `optional`/`skipped` states dismiss legitimate choices without nagging. See `ui_design.md` §3.5.
+- **One object, two lenses** (D23): a booking *is* an `itinerary_item`; it renders back into the plan (spans across days with check-in/out + footer; moments on their slot) — the same surface email import fills (Phase 8). "Booking" and "plan item" are views of the same row, never separate tables.
+- **Item type = one user choice** (D22): `type` drives icon/color, booking-form shape, and coverage role; `booking_state` is the separate "does it need booking" axis. No `event` type — a ticketed `activity` is the EVT form. Enum unchanged from Phase 0.
+- **Cost tracking = bookings only** (D27): `cost_amount`/`cost_currency` on booking items feed a trip total + auto category breakdown on the Bookings tab (auto-filled by import). Food/incidental spend and splitting are out until Phase 6.
 - **Span types** (lodging, car_rental) use `day_id` → `end_day_id` and may carry a second endpoint (`end_location_*`, used by car rentals with different drop-off, and by flights/trains for the arrival side).
 - **Row-per-item, never a JSON blob per day.** This is what makes future realtime co-editing trivial (two people editing different items touch different rows — no merge logic).
 - **`order_key` fractional indexing** lets any client insert/reorder without renumbering siblings — conflict-free by construction.
