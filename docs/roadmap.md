@@ -38,11 +38,11 @@ The UX-review trust-breakers ([`design/ux_review.md`](design/ux_review.md) A1–
 
 Small items surfaced while using the built itinerary. Decide/build alongside Phase 2.
 
-| # | Item | Notes / recommendation |
+| # | Item | Status / notes |
 |---|---|---|
-| P1 | new-trip form allows end < start | Real bug (edit-trip form already guards it). Add the same `end ≥ start` check. Cheap. |
-| P2 | Item delete has no confirm/undo | **Recommend undo toast** ("Deleted · Undo", soft-restore) over a confirm dialog — items are frequent/low-stakes, and this seeds the collab undo/soft-delete pattern (design already calls for it). Trips keep the confirm dialog. *User to confirm direction.* |
-| P3 | Reorder (↑/↓) feels laggy | Two sequential writes + refetch. Fix with an **optimistic update** — reorder instantly, sync in background. Independent of drag. |
-| P4 | Auto-sort by exact time | Within a bucket, items with a `start_time` sort chronologically; untimed keep manual order. |
-| P5 | Real drag-and-drop reorder (incl. across days/Ideas) | Already designed as the primary gesture (ui_design §4 "Drag with lift"); arrows + move-menu are the deliberate web/accessibility fallback (product_design §6 flags RN-web drag as unreliable). Build **native-first** with device builds. |
+| P1 | new-trip form allows end < start | ✅ Done (2026-07-22). Added the same `end ≥ start` check the edit-trip form has (`src/app/new-trip.tsx`). |
+| P2 | Item delete has no confirm/undo | ✅ Done (2026-07-22). **Undo toast** ("Item deleted · Undo") — delete is deferred through a 5s grace window; undo restores the row with no re-insert (id/order survive), unmount flushes the pending delete. `src/components/Toast.tsx` + queue/undo state in `trip/[id].tsx`. Trips keep the confirm dialog. Seeds the collab soft-delete/undo pattern. |
+| P3 | Reorder (↑/↓) feels laggy | ✅ Done (2026-07-22). **Optimistic update** — the reorder mutation swaps order keys in cache and re-sorts instantly (`onMutate`), writes + refetch reconcile in the background (`trip/[id].tsx`). |
+| P4 | Auto-sort by exact time | ✅ Done (2026-07-22). `sortByTime` (item-display.ts): timed items arrange chronologically in the slots they occupy; untimed items keep their manual `order_key` slots. Applied per-bucket in DayCard. *Known tension:* the ↑/↓ arrows on timed items are re-overridden by the time sort — acceptable for now (setting a time signals chronological intent); revisit when native drag (P5) lands. |
+| P5 | Real drag-and-drop reorder (incl. across days/Ideas) | ✅ **Web done** (2026-07-22) via `@dnd-kit` behind a platform split: `ItineraryBoard.web.tsx` (DndContext + drop resolution) renders `WebDayCard.tsx` (grip-handle rows); native keeps `ItineraryBoard.tsx`/`DayCard.tsx` with ↑/↓ arrows. Supports within-day reorder, cross-day + Ideas moves, and cross-bucket moves that **clear the exact time** (direct manipulation wins over time-driven auto-place — industry-standard, see decisions). Empty buckets become drop targets while dragging. Optimistic cache update on drop. Shared visuals in `day-card-styles.ts`, shared add UI in `AddItemForm.tsx`. **Native drag still deferred** to device builds (RN-web drag libs are the unreliable ones; the web platform's own dnd via dnd-kit is solid). Arrows remain the a11y fallback on web. |
 | P6 | Calendar range picker for trip dates | Phase 2 (replaces the raw YYYY-MM-DD text inputs). |

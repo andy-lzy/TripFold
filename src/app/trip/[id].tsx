@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { Toast } from '@/components/Toast';
 import { useAuth } from '@/providers/auth-provider';
 import { deleteTrip, getTrip, updateTrip } from '@/services/trips';
 import { listDays } from '@/services/days';
@@ -22,14 +23,16 @@ import {
   createItem,
   deleteItem,
   listItems,
+  placeByTime,
   swapItemOrder,
   updateItem,
   type Bucket,
   type Item,
   type ItemType,
 } from '@/services/items';
-import { DayCard } from '@/features/itinerary/DayCard';
+import { ItineraryBoard } from '@/features/itinerary/ItineraryBoard';
 import { ItemEditSheet } from '@/features/itinerary/ItemEditSheet';
+import type { ItemMovePatch } from '@/features/itinerary/drag-model';
 import { coverGradient, dayCount, formatDateRange } from '@/features/trips/trip-display';
 import { fonts, palette, radii, spacing } from '@/theme/tokens';
 
@@ -51,6 +54,11 @@ export default function TripDetailScreen() {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Item | null>(null);
+  const deleteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingRef = useRef<Item | null>(null);
+
+  const UNDO_WINDOW_MS = 5000;
 
   const trip = useQuery({
     queryKey: ['trip', id],
@@ -107,13 +115,116 @@ export default function TripDetailScreen() {
 
   const reorder = useMutation({
     mutationFn: ({ a, b }: { a: Item; b: Item }) => swapItemOrder(a, b),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['items', id] }),
+    // Optimistic: swap the two order keys in cache and re-sort so the row moves
+    // instantly; the two writes + refetch reconcile in the background.
+    onMutate: async ({ a, b }) => {
+      await qc.cancelQueries({ queryKey: ['items', id] });
+      const prev = qc.getQueryData<Item[]>(['items', id]);
+      qc.setQueryData<Item[]>(['items', id], (old) =>
+        (old ?? [])
+          .map((it) =>
+            it.id === a.id
+              ? { ...it, order_key: b.order_key }
+              : it.id === b.id
+                ? { ...it, order_key: a.order_key }
+                : it,
+          )
+          .sort((x, y) => (x.order_key < y.order_key ? -1 : x.order_key > y.order_key ? 1 : 0)),
+      );
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.prev) qc.setQueryData(['items', id], ctx.prev);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['items', id] }),
   });
 
+  // Web drag drop: apply the item's new day/bucket/time/order to cache instantly,
+  // then persist and reconcile.
+  const moveItem = useMutation({
+    mutationFn: ({ item, patch }: { item: Item; patch: ItemMovePatch }) =>
+      updateItem(item.id, patch),
+    onMutate: async ({ item, patch }) => {
+      await qc.cancelQueries({ queryKey: ['items', id] });
+      const prev = qc.getQueryData<Item[]>(['items', id]);
+      qc.setQueryData<Item[]>(['items', id], (old) =>
+        (old ?? [])
+          .map((it) => (it.id === item.id ? { ...it, ...patch } : it))
+          .sort((x, y) => (x.order_key < y.order_key ? -1 : x.order_key > y.order_key ? 1 : 0)),
+      );
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.prev) qc.setQueryData(['items', id], ctx.prev);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['items', id] }),
+  });
+
+  // The DB delete. Cache is already updated optimistically at queue time, so this
+  // only commits to Postgres and reconciles on settle (a failure refetches the
+  // still-present row back into view).
   const removeItem = useMutation({
     mutationFn: (item: Item) => deleteItem(item.id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['items', id] }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['items', id] }),
   });
+
+  const clearDeleteTimer = () => {
+    if (deleteTimer.current) {
+      clearTimeout(deleteTimer.current);
+      deleteTimer.current = null;
+    }
+  };
+
+  const removeFromCache = (item: Item) =>
+    qc.setQueryData<Item[]>(['items', id], (old) =>
+      (old ?? []).filter((it) => it.id !== item.id),
+    );
+
+  const restoreToCache = (item: Item) =>
+    qc.setQueryData<Item[]>(['items', id], (old) =>
+      [...(old ?? []).filter((it) => it.id !== item.id), item].sort((x, y) =>
+        x.order_key < y.order_key ? -1 : x.order_key > y.order_key ? 1 : 0,
+      ),
+    );
+
+  // Undo-toast delete: hide the row now, defer the real delete for a grace window.
+  // Undo cancels the timer and restores the row — no re-insert, so id/order survive.
+  const queueDelete = (item: Item) => {
+    clearDeleteTimer();
+    // Only one pending slot; committing a prior delete before starting a new one.
+    if (pendingRef.current && pendingRef.current.id !== item.id) {
+      removeItem.mutate(pendingRef.current);
+    }
+    removeFromCache(item);
+    pendingRef.current = item;
+    setPendingDelete(item);
+    deleteTimer.current = setTimeout(() => {
+      deleteTimer.current = null;
+      const it = pendingRef.current;
+      pendingRef.current = null;
+      setPendingDelete(null);
+      if (it) removeItem.mutate(it);
+    }, UNDO_WINDOW_MS);
+  };
+
+  const undoDelete = () => {
+    clearDeleteTimer();
+    const it = pendingRef.current;
+    pendingRef.current = null;
+    setPendingDelete(null);
+    if (it) restoreToCache(it);
+  };
+
+  // Flush a queued delete if we unmount mid-window so it isn't silently lost.
+  useEffect(() => {
+    return () => {
+      clearDeleteTimer();
+      if (pendingRef.current) {
+        deleteItem(pendingRef.current.id).catch(() => {});
+        pendingRef.current = null;
+      }
+    };
+  }, []);
 
   const save = useMutation({
     mutationFn: (patch: {
@@ -212,31 +323,17 @@ export default function TripDetailScreen() {
         {daysQuery.isLoading ? (
           <ActivityIndicator color={palette.ink} style={{ marginTop: spacing.lg }} />
         ) : (
-          <View style={{ gap: spacing.sm }}>
-            <DayCard
-              day={null}
-              items={(itemsQuery.data ?? []).filter((it) => it.day_id === null)}
-              onAddItem={(dayId, title, type, bucket, orderKey) =>
-                addItem.mutate({ dayId, title, type, bucket, orderKey })
-              }
-              onEditItem={(item) => setEditingItem(item)}
-              onDeleteItem={(item) => removeItem.mutate(item)}
-              onReorder={(a, b) => reorder.mutate({ a, b })}
-            />
-            {(daysQuery.data ?? []).map((d) => (
-              <DayCard
-                key={d.id}
-                day={d}
-                items={(itemsQuery.data ?? []).filter((it) => it.day_id === d.id)}
-                onAddItem={(dayId, title, type, bucket, orderKey) =>
-                  addItem.mutate({ dayId, title, type, bucket, orderKey })
-                }
-                onEditItem={(item) => setEditingItem(item)}
-                onDeleteItem={(item) => removeItem.mutate(item)}
-                onReorder={(a, b) => reorder.mutate({ a, b })}
-              />
-            ))}
-          </View>
+          <ItineraryBoard
+            days={daysQuery.data ?? []}
+            items={itemsQuery.data ?? []}
+            onAddItem={(dayId, title, type, bucket, orderKey) =>
+              addItem.mutate({ dayId, title, type, bucket, orderKey })
+            }
+            onEditItem={(item) => setEditingItem(item)}
+            onDeleteItem={queueDelete}
+            onReorder={(a, b) => reorder.mutate({ a, b })}
+            onMoveItem={(item, patch) => moveItem.mutate({ item, patch })}
+          />
         )}
 
         <Pressable style={styles.settingsToggle} onPress={() => setSettingsOpen((v) => !v)}>
@@ -324,16 +421,30 @@ export default function TripDetailScreen() {
         onClose={() => setEditingItem(null)}
         onSave={(patch) => {
           if (editingItem) {
-            const movedDay = patch.day_id !== editingItem.day_id;
-            const order_key = movedDay
-              ? appendOrderKey((itemsQuery.data ?? []).filter((it) => it.day_id === patch.day_id))
-              : undefined;
-            editItem.mutate({ id: editingItem.id, patch: { ...patch, order_key } });
+            const items = itemsQuery.data ?? [];
+            let next: typeof patch & { order_key?: string } = patch;
+            if (patch.start_time && patch.day_id) {
+              // Saved with an exact time on a real day: derive the bucket and
+              // slot this item chronologically, moving nothing else.
+              const placed = placeByTime(items, {
+                id: editingItem.id,
+                dayId: patch.day_id,
+                startTime: patch.start_time,
+              });
+              next = { ...patch, time_bucket: placed.time_bucket, order_key: placed.order_key };
+            } else if (patch.day_id !== editingItem.day_id) {
+              // Moved to another day/Ideas without a time: append to the target.
+              next = {
+                ...patch,
+                order_key: appendOrderKey(items.filter((it) => it.day_id === patch.day_id)),
+              };
+            }
+            editItem.mutate({ id: editingItem.id, patch: next });
           }
           setEditingItem(null);
         }}
         onDelete={(item) => {
-          removeItem.mutate(item);
+          queueDelete(item);
           setEditingItem(null);
         }}
       />
@@ -349,6 +460,13 @@ export default function TripDetailScreen() {
           setConfirmingDelete(false);
           runDelete();
         }}
+      />
+
+      <Toast
+        visible={!!pendingDelete}
+        message="Item deleted"
+        actionLabel="Undo"
+        onAction={undoDelete}
       />
     </View>
   );

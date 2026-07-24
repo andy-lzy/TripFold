@@ -1,15 +1,13 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import type { TripDay } from '@/services/days';
 import { appendOrderKey, type Bucket, type Item, type ItemType } from '@/services/items';
 import { formatDayDate } from '@/features/trips/trip-display';
 import { BUCKETS, bucketLabel, formatTime, typeHue } from '@/features/itinerary/item-display';
-import { TypePicker } from '@/features/itinerary/TypePicker';
-import { BucketPicker } from '@/features/itinerary/BucketPicker';
-import { fonts, palette, radii, spacing } from '@/theme/tokens';
+import { AddItemForm } from '@/features/itinerary/AddItemForm';
+import { dayCardStyles as styles } from '@/features/itinerary/day-card-styles';
 
-type Props = {
+export type DayCardProps = {
   /** null = the Ideas bucket (unscheduled wishes). */
   day: TripDay | null;
   items: Item[];
@@ -95,24 +93,14 @@ function ItemGroup({
   );
 }
 
-/** A single day: header, its items (grouped by bucket when any are set), add row. */
-export function DayCard({ day, items, onAddItem, onEditItem, onDeleteItem, onReorder }: Props) {
+/**
+ * A single day: header, its items (grouped by bucket when any are set), add row.
+ * Native variant — reorder is the ↑/↓ arrows. The web variant (WebDayCard.tsx)
+ * swaps the arrows for drag; both render against day-card-styles.
+ */
+export function DayCard({ day, items, onAddItem, onEditItem, onDeleteItem, onReorder }: DayCardProps) {
   const isIdeas = !day;
   const dateLabel = day ? formatDayDate(day.date) : null;
-  const [adding, setAdding] = useState(false);
-  const [text, setText] = useState('');
-  const [type, setType] = useState<ItemType>('place');
-  const [bucket, setBucket] = useState<Bucket | null>(null);
-
-  const submit = () => {
-    const title = text.trim();
-    if (!title) {
-      setAdding(false);
-      return;
-    }
-    onAddItem(day ? day.id : null, title, type, isIdeas ? null : bucket, appendOrderKey(items));
-    setText(''); // stay open; keep type + bucket for quick multi-add
-  };
 
   // Ideas items are unscheduled, so no bucket grouping.
   const anyBucketed = !isIdeas && items.some((i) => i.time_bucket);
@@ -129,7 +117,7 @@ export function DayCard({ day, items, onAddItem, onEditItem, onDeleteItem, onReo
       )}
       {day?.title ? <Text style={styles.title}>{day.title}</Text> : null}
 
-      {items.length === 0 && !adding ? (
+      {items.length === 0 ? (
         <Text style={styles.empty}>
           {isIdeas ? 'Things you might do — not on a day yet' : 'Nothing planned yet'}
         </Text>
@@ -162,120 +150,12 @@ export function DayCard({ day, items, onAddItem, onEditItem, onDeleteItem, onReo
         </View>
       )}
 
-      {adding ? (
-        <View style={styles.addBox}>
-          <TypePicker value={type} onChange={setType} />
-          {!isIdeas ? <BucketPicker value={bucket} onChange={setBucket} /> : null}
-          <View style={styles.addRow}>
-            <TextInput
-              style={styles.addInput}
-              value={text}
-              onChangeText={setText}
-              placeholder="Add a place, meal, note…"
-              placeholderTextColor={palette.muted}
-              autoFocus
-              onSubmitEditing={submit}
-              blurOnSubmit={false}
-              returnKeyType="done"
-            />
-            <Pressable onPress={submit} hitSlop={8} style={styles.addConfirm}>
-              <Text style={styles.addConfirmText}>Add</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                setText('');
-                setAdding(false);
-              }}
-              hitSlop={8}
-            >
-              <Text style={styles.addCancel}>Done</Text>
-            </Pressable>
-          </View>
-        </View>
-      ) : (
-        <Pressable onPress={() => setAdding(true)} hitSlop={6} style={styles.addToggle}>
-          <Text style={styles.addToggleText}>+ Add</Text>
-        </Pressable>
-      )}
+      <AddItemForm
+        isIdeas={isIdeas}
+        onAdd={(title, type, bucket) =>
+          onAddItem(day ? day.id : null, title, type, bucket, appendOrderKey(items))
+        }
+      />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: palette.card,
-    borderWidth: 1,
-    borderColor: palette.line,
-    borderRadius: radii.card,
-    padding: spacing.md,
-    gap: spacing.xs,
-  },
-  ideasCard: { backgroundColor: palette.cloud, borderStyle: 'dashed' },
-  ideasLabel: {
-    fontFamily: fonts.mono,
-    fontSize: 11,
-    letterSpacing: 1.4,
-    fontWeight: '700',
-    color: palette.now,
-  },
-  header: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
-  dayNo: {
-    fontFamily: fonts.mono,
-    fontSize: 11,
-    letterSpacing: 1,
-    fontWeight: '700',
-    color: palette.ink,
-  },
-  date: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 0.8, color: palette.muted },
-  title: { fontSize: 14, fontWeight: '600', color: palette.ink },
-  empty: { fontSize: 12.5, color: palette.muted, marginTop: 2 },
-  items: { gap: 2, marginTop: spacing.xs },
-  groups: { gap: spacing.sm, marginTop: spacing.xs },
-  group: { gap: 2 },
-  groupLabel: {
-    fontFamily: fonts.mono,
-    fontSize: 9,
-    letterSpacing: 1.2,
-    color: palette.muted,
-    marginBottom: 1,
-  },
-  item: { flexDirection: 'row', alignItems: 'center' },
-  itemBody: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: 5,
-  },
-  dot: { width: 8, height: 8, borderRadius: 4, flexShrink: 0 },
-  time: { fontFamily: fonts.mono, fontSize: 11, color: palette.muted, flexShrink: 0 },
-  itemTitle: { flex: 1, fontSize: 14, color: palette.ink },
-  arrow: { paddingHorizontal: 3 },
-  arrowText: { fontSize: 15, color: palette.muted, lineHeight: 20 },
-  arrowOff: { color: palette.line },
-  remove: { paddingHorizontal: spacing.xs },
-  removeText: { fontSize: 18, color: palette.muted, lineHeight: 20 },
-  addToggle: { marginTop: spacing.xs, alignSelf: 'flex-start' },
-  addToggleText: { fontSize: 13, fontWeight: '600', color: palette.now },
-  addBox: { gap: spacing.sm, marginTop: spacing.xs },
-  addRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  addInput: {
-    flex: 1,
-    backgroundColor: palette.cloud,
-    borderWidth: 1,
-    borderColor: palette.line,
-    borderRadius: radii.row,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 9,
-    fontSize: 14,
-    color: palette.ink,
-  },
-  addConfirm: {
-    backgroundColor: palette.ink,
-    borderRadius: radii.row,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 9,
-  },
-  addConfirmText: { color: '#fff', fontSize: 13, fontWeight: '700' },
-  addCancel: { fontSize: 13, color: palette.muted, fontWeight: '600' },
-});

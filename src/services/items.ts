@@ -51,6 +51,39 @@ export function appendOrderKey(items: Item[]): string {
   return generateKeyBetween(last, null);
 }
 
+/** Which part-of-day bucket an exact time falls in. Boundaries: noon, 18:00. */
+export function bucketForTime(time: string): Bucket {
+  const hh = parseInt(time.slice(0, 2), 10);
+  if (hh < 12) return 'morning';
+  if (hh < 18) return 'afternoon';
+  return 'evening';
+}
+
+/**
+ * One-shot chronological placement for an item saved with an exact time: derive
+ * its bucket from the time, then slot it just before the first later-timed item
+ * in that day+bucket. Only this item's bucket/order_key change — every other
+ * item keeps its position (untimed siblings are never used as anchors).
+ */
+export function placeByTime(
+  allItems: Item[],
+  opts: { id: string; dayId: string; startTime: string },
+): { time_bucket: Bucket; order_key: string } {
+  const bucket = bucketForTime(opts.startTime);
+  const t = opts.startTime.slice(0, 5);
+  const siblings = allItems
+    .filter((it) => it.day_id === opts.dayId && it.time_bucket === bucket && it.id !== opts.id)
+    .sort((a, b) => (a.order_key < b.order_key ? -1 : a.order_key > b.order_key ? 1 : 0));
+  // Anchor = first sibling whose exact time is strictly later; insert before it.
+  const idx = siblings.findIndex((it) => it.start_time != null && it.start_time.slice(0, 5) > t);
+  const before = idx === -1 ? siblings[siblings.length - 1] ?? null : siblings[idx - 1] ?? null;
+  const after = idx === -1 ? null : siblings[idx];
+  return {
+    time_bucket: bucket,
+    order_key: generateKeyBetween(before?.order_key ?? null, after?.order_key ?? null),
+  };
+}
+
 export async function createItem(input: {
   trip_id: string;
   day_id: string | null;

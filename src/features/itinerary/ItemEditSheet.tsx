@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 
 import type { TripDay } from '@/services/days';
-import type { Bucket, Item, ItemType } from '@/services/items';
+import { bucketForTime, type Bucket, type Item, type ItemType } from '@/services/items';
 import { TypePicker } from '@/features/itinerary/TypePicker';
 import { BucketPicker } from '@/features/itinerary/BucketPicker';
 import { formatTime } from '@/features/itinerary/item-display';
@@ -56,6 +56,11 @@ export function ItemEditSheet({ item, days, onClose, onSave, onDelete }: Props) 
     }
   }, [item]);
 
+  // A valid exact time dictates the part-of-day bucket (and chronological slot,
+  // computed on save). The manual picker just previews that while a time is set.
+  const timedValid = TIME_RE.test(time.trim());
+  const effectiveBucket = timedValid ? bucketForTime(time.trim()) : bucket;
+
   const save = () => {
     if (!title.trim()) return;
     const t = time.trim();
@@ -67,7 +72,7 @@ export function ItemEditSheet({ item, days, onClose, onSave, onDelete }: Props) 
       title: title.trim(),
       type,
       description: notes.trim() || null,
-      time_bucket: bucket,
+      time_bucket: effectiveBucket,
       start_time: t || null,
       day_id: dayId,
     });
@@ -99,7 +104,13 @@ export function ItemEditSheet({ item, days, onClose, onSave, onDelete }: Props) 
             <TypePicker value={type} onChange={setType} />
 
             <Text style={styles.label}>TIME OF DAY</Text>
-            <BucketPicker value={bucket} onChange={setBucket} />
+            <BucketPicker
+              value={effectiveBucket}
+              onChange={timedValid ? () => {} : setBucket}
+            />
+            {timedValid ? (
+              <Text style={styles.hintText}>Set by the exact time below</Text>
+            ) : null}
 
             <Text style={styles.label}>EXACT TIME (OPTIONAL)</Text>
             <TextInput
@@ -221,6 +232,7 @@ const styles = StyleSheet.create({
   timeInput: { alignSelf: 'flex-start', minWidth: 110 },
   inputError: { borderColor: palette.now },
   errorText: { fontSize: 12, color: palette.now },
+  hintText: { fontSize: 12, color: palette.muted },
   dayRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   dayChip: {
     borderWidth: 1,

@@ -40,6 +40,8 @@ export default function NewTripScreen() {
     if (!name.trim()) return setError('Give your trip a name');
     if (startDate && !DATE_RE.test(startDate)) return setError('Start date must be YYYY-MM-DD');
     if (endDate && !DATE_RE.test(endDate)) return setError('End date must be YYYY-MM-DD');
+    if (startDate && endDate && endDate < startDate)
+      return setError('End date is before the start date');
     setError(null);
     create.mutate({
       name: name.trim(),

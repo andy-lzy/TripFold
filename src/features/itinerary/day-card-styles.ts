@@ -1,0 +1,100 @@
+import { StyleSheet } from 'react-native';
+
+import { fonts, palette, radii, spacing } from '@/theme/tokens';
+
+/**
+ * Shared visual system for the day cards. Both the native (arrows) and web
+ * (drag) DayCard variants render against these so the two stay in lockstep;
+ * only the per-item interaction differs.
+ */
+export const dayCardStyles = StyleSheet.create({
+  card: {
+    backgroundColor: palette.card,
+    borderWidth: 1,
+    borderColor: palette.line,
+    borderRadius: radii.card,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
+  ideasCard: { backgroundColor: palette.cloud, borderStyle: 'dashed' },
+  ideasLabel: {
+    fontFamily: fonts.mono,
+    fontSize: 11,
+    letterSpacing: 1.4,
+    fontWeight: '700',
+    color: palette.now,
+  },
+  header: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
+  dayNo: {
+    fontFamily: fonts.mono,
+    fontSize: 11,
+    letterSpacing: 1,
+    fontWeight: '700',
+    color: palette.ink,
+  },
+  date: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 0.8, color: palette.muted },
+  title: { fontSize: 14, fontWeight: '600', color: palette.ink },
+  empty: { fontSize: 12.5, color: palette.muted, marginTop: 2 },
+  items: { gap: 2, marginTop: spacing.xs },
+  groups: { gap: spacing.sm, marginTop: spacing.xs },
+  group: { gap: 2 },
+  groupLabel: {
+    fontFamily: fonts.mono,
+    fontSize: 9,
+    letterSpacing: 1.2,
+    color: palette.muted,
+    marginBottom: 1,
+  },
+  item: { flexDirection: 'row', alignItems: 'center' },
+  dragOverlay: {
+    backgroundColor: palette.card,
+    borderWidth: 1,
+    borderColor: palette.line,
+    borderRadius: radii.row,
+    paddingHorizontal: spacing.sm,
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+  },
+  itemBody: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: 5,
+  },
+  dot: { width: 8, height: 8, borderRadius: 4, flexShrink: 0 },
+  time: { fontFamily: fonts.mono, fontSize: 11, color: palette.muted, flexShrink: 0 },
+  itemTitle: { flex: 1, fontSize: 14, color: palette.ink },
+  arrow: { paddingHorizontal: 3 },
+  arrowText: { fontSize: 15, color: palette.muted, lineHeight: 20 },
+  arrowOff: { color: palette.line },
+  handle: { paddingHorizontal: 4, paddingVertical: 2 },
+  handleText: { fontSize: 15, color: palette.muted, lineHeight: 20 },
+  remove: { paddingHorizontal: spacing.xs },
+  removeText: { fontSize: 18, color: palette.muted, lineHeight: 20 },
+  addToggle: { marginTop: spacing.xs, alignSelf: 'flex-start' },
+  addToggleText: { fontSize: 13, fontWeight: '600', color: palette.now },
+  addBox: { gap: spacing.sm, marginTop: spacing.xs },
+  addRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  addInput: {
+    flex: 1,
+    backgroundColor: palette.cloud,
+    borderWidth: 1,
+    borderColor: palette.line,
+    borderRadius: radii.row,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 9,
+    fontSize: 14,
+    color: palette.ink,
+  },
+  addConfirm: {
+    backgroundColor: palette.ink,
+    borderRadius: radii.row,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 9,
+  },
+  addConfirmText: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  addCancel: { fontSize: 13, color: palette.muted, fontWeight: '600' },
+});
