@@ -52,7 +52,7 @@ export function formatDateRange(trip: Trip): string {
     return `${MONTHS[s.getMonth()]} ${s.getDate()}`;
   }
   const e = new Date(trip.end_date + 'T00:00:00');
-  if (s.getMonth() === e.getMonth()) {
+  if (s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear()) {
     return `${MONTHS[s.getMonth()]} ${s.getDate()} – ${e.getDate()}`;
   }
   return `${MONTHS[s.getMonth()]} ${s.getDate()} – ${MONTHS[e.getMonth()]} ${e.getDate()}`;

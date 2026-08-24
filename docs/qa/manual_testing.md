@@ -21,13 +21,14 @@ Legend: ☐ not yet checked · ✅ works · ⚠️ issue (note it)
 - ☐ Sign out returns to the sign-in screen
 - ☐ (Phone) magic link opens the app signed in
 
-## Trips (Phase 0)
-- ☐ Create a trip (name only; then one with destination + dates)
+## Trips (Phase 0 + P6)
+- ☐ Create a trip (name only; then one with a date range) — no destination field (D24)
+- ☐ **Date picker** (P6): open DATES → month grid; tap start then end selects a range (soft-tint between, ink circles at ends); Clear wipes it; Cancel discards, Done commits; picking a day before the start moves the start
 - ☐ Trips group correctly: Now / Upcoming / Past (try a past-dated trip)
 - ☐ "DATES TBD" shows for an undated trip; countdown chip for upcoming
-- ☐ Cover gradient looks good and is stable per trip
-- ☐ Open a trip → hero shows name, dates, day count, destination
-- ☐ Edit trip details (Trip settings → Edit): change name, destination, dates
+- ☐ Cover gradient looks good and is stable per trip (new trips derive it from the name; trips created before D24 keep their `destination`-derived gradient — `coverGradient` still reads that column first, deliberately, so existing covers don't reshuffle)
+- ☐ Open a trip → hero shows name, dates, day count (no destination)
+- ☐ Edit trip details (Trip settings → Edit): change name + dates via the picker
 - ☐ Changing the date range reshapes the day list (shorten trims, extend adds)
 - ☐ Delete a trip → in-app confirm dialog (not a browser popup) → returns to shelf
 - ☐ Long-press a cover on the shelf → delete confirm

@@ -13,18 +13,16 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { DateRangeField } from '@/components/DateRangePicker';
 import { createTrip } from '@/services/trips';
 import { fonts, palette, radii, spacing } from '@/theme/tokens';
-
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export default function NewTripScreen() {
   const router = useRouter();
   const qc = useQueryClient();
   const [name, setName] = useState('');
-  const [destination, setDestination] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [startDate, setStartDate] = useState<string | null>(null);
+  const [endDate, setEndDate] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const create = useMutation({
@@ -38,16 +36,11 @@ export default function NewTripScreen() {
 
   const submit = () => {
     if (!name.trim()) return setError('Give your trip a name');
-    if (startDate && !DATE_RE.test(startDate)) return setError('Start date must be YYYY-MM-DD');
-    if (endDate && !DATE_RE.test(endDate)) return setError('End date must be YYYY-MM-DD');
-    if (startDate && endDate && endDate < startDate)
-      return setError('End date is before the start date');
     setError(null);
     create.mutate({
       name: name.trim(),
-      destination: destination.trim() || null,
-      start_date: startDate || null,
-      end_date: endDate || startDate || null,
+      start_date: startDate,
+      end_date: endDate ?? startDate,
     });
   };
 
@@ -78,37 +71,16 @@ export default function NewTripScreen() {
               autoFocus
             />
           </Field>
-          <Field label="DESTINATION">
-            <TextInput
-              style={styles.input}
-              placeholder="Japan"
-              placeholderTextColor={palette.muted}
-              value={destination}
-              onChangeText={setDestination}
+          <Field label="DATES">
+            <DateRangeField
+              start={startDate}
+              end={endDate}
+              onChange={(s, e) => {
+                setStartDate(s);
+                setEndDate(e);
+              }}
             />
           </Field>
-          <View style={styles.dateRow}>
-            <Field label="START" style={{ flex: 1 }}>
-              <TextInput
-                style={styles.input}
-                placeholder="2026-09-12"
-                placeholderTextColor={palette.muted}
-                value={startDate}
-                onChangeText={setStartDate}
-                inputMode="numeric"
-              />
-            </Field>
-            <Field label="END" style={{ flex: 1 }}>
-              <TextInput
-                style={styles.input}
-                placeholder="2026-09-20"
-                placeholderTextColor={palette.muted}
-                value={endDate}
-                onChangeText={setEndDate}
-                inputMode="numeric"
-              />
-            </Field>
-          </View>
           <Text style={styles.hint}>Dates are optional — you can add them later.</Text>
           {error ? <Text style={styles.error}>{error}</Text> : null}
         </ScrollView>
@@ -160,7 +132,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: palette.ink,
   },
-  dateRow: { flexDirection: 'row', gap: spacing.md },
   hint: { fontSize: 12, color: palette.muted },
   error: { fontSize: 13, color: palette.now },
 });

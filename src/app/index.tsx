@@ -63,7 +63,7 @@ export default function ShelfScreen() {
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>No trips yet</Text>
             <Text style={styles.emptyBody}>
-              Create your first trip — give it a name, a place, and dates when you have them.
+              Create your first trip — give it a name, and dates when you have them.
             </Text>
           </View>
         ) : (

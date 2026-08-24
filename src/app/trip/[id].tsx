@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { DateRangeField } from '@/components/DateRangePicker';
 import { Toast } from '@/components/Toast';
 import { useAuth } from '@/providers/auth-provider';
 import { deleteTrip, getTrip, updateTrip } from '@/services/trips';
@@ -47,9 +48,8 @@ export default function TripDetailScreen() {
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
-  const [destination, setDestination] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [startDate, setStartDate] = useState<string | null>(null);
+  const [endDate, setEndDate] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -229,7 +229,6 @@ export default function TripDetailScreen() {
   const save = useMutation({
     mutationFn: (patch: {
       name: string;
-      destination: string | null;
       start_date: string | null;
       end_date: string | null;
     }) => updateTrip(id!, patch),
@@ -237,34 +236,30 @@ export default function TripDetailScreen() {
       qc.invalidateQueries({ queryKey: ['trips'] });
       qc.invalidateQueries({ queryKey: ['trip', id] });
       qc.invalidateQueries({ queryKey: ['days', id] }); // dates changed → days regrow
+      // Regrow relocates items too: trimming a day sets its items' day_id to
+      // NULL (schema: on delete set null = Ideas). Without this the item
+      // vanishes from the board until a reload.
+      qc.invalidateQueries({ queryKey: ['items', id] });
       setEditing(false);
     },
   });
 
-  const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
   const openEditor = () => {
     if (!trip.data) return;
     setName(trip.data.name);
-    setDestination(trip.data.destination ?? '');
-    setStartDate(trip.data.start_date ?? '');
-    setEndDate(trip.data.end_date ?? '');
+    setStartDate(trip.data.start_date);
+    setEndDate(trip.data.end_date);
     setFormError(null);
     setEditing(true);
   };
 
   const submitEdit = () => {
     if (!name.trim()) return setFormError('Give your trip a name');
-    if (startDate && !DATE_RE.test(startDate)) return setFormError('Start date must be YYYY-MM-DD');
-    if (endDate && !DATE_RE.test(endDate)) return setFormError('End date must be YYYY-MM-DD');
-    if (startDate && endDate && endDate < startDate)
-      return setFormError('End date is before the start date');
     setFormError(null);
     save.mutate({
       name: name.trim(),
-      destination: destination.trim() || null,
-      start_date: startDate || null,
-      end_date: endDate || startDate || null,
+      start_date: startDate,
+      end_date: endDate ?? startDate,
     });
   };
 
@@ -313,7 +308,6 @@ export default function TripDetailScreen() {
             <Text style={styles.meta}>
               {formatDateRange(t)}
               {days ? `  ·  ${days} ${days === 1 ? 'DAY' : 'DAYS'}` : ''}
-              {t.destination ? `  ·  ${t.destination.toUpperCase()}` : ''}
             </Text>
           </View>
         </SafeAreaView>
@@ -355,38 +349,15 @@ export default function TripDetailScreen() {
                   placeholder="Trip name"
                   placeholderTextColor={palette.muted}
                 />
-                <Text style={styles.fieldLabel}>DESTINATION</Text>
-                <TextInput
-                  style={styles.input}
-                  value={destination}
-                  onChangeText={setDestination}
-                  placeholder="Where to"
-                  placeholderTextColor={palette.muted}
+                <Text style={styles.fieldLabel}>DATES</Text>
+                <DateRangeField
+                  start={startDate}
+                  end={endDate}
+                  onChange={(s, e) => {
+                    setStartDate(s);
+                    setEndDate(e);
+                  }}
                 />
-                <View style={styles.dateRow}>
-                  <View style={{ flex: 1, gap: spacing.xs }}>
-                    <Text style={styles.fieldLabel}>START</Text>
-                    <TextInput
-                      style={styles.input}
-                      value={startDate}
-                      onChangeText={setStartDate}
-                      placeholder="2026-09-16"
-                      placeholderTextColor={palette.muted}
-                      inputMode="numeric"
-                    />
-                  </View>
-                  <View style={{ flex: 1, gap: spacing.xs }}>
-                    <Text style={styles.fieldLabel}>END</Text>
-                    <TextInput
-                      style={styles.input}
-                      value={endDate}
-                      onChangeText={setEndDate}
-                      placeholder="2026-09-19"
-                      placeholderTextColor={palette.muted}
-                      inputMode="numeric"
-                    />
-                  </View>
-                </View>
                 {formError ? <Text style={styles.formError}>{formError}</Text> : null}
                 <View style={styles.editRow}>
                   <Pressable onPress={() => setEditing(false)} hitSlop={8}>
@@ -506,7 +477,6 @@ const styles = StyleSheet.create({
     color: palette.muted,
   },
   fieldLabel: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1.2, color: palette.muted },
-  dateRow: { flexDirection: 'row', gap: spacing.md },
   formError: { fontSize: 13, color: palette.now },
   input: {
     backgroundColor: palette.card,
