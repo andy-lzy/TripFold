@@ -43,3 +43,9 @@ example
 /android
 .env
 .e2e-session.json
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

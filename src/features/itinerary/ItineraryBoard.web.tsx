@@ -4,25 +4,21 @@ import {
   KeyboardSensor,
   PointerSensor,
   closestCorners,
+  pointerWithin,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
-import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
-import { generateKeyBetween } from 'fractional-indexing';
+import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { useMemo, useState } from 'react';
 import { View, Text } from 'react-native';
 
 import type { Item } from '@/services/items';
 import { formatTime, typeHue } from '@/features/itinerary/item-display';
 import { WebDayCard } from '@/features/itinerary/WebDayCard';
-import {
-  buildDayGroups,
-  parseContainerId,
-  type Group,
-  type ItineraryBoardProps,
-} from '@/features/itinerary/drag-model';
+import { resolveDrop, type ItineraryBoardProps } from '@/features/itinerary/drag-model';
 import { dayCardStyles as styles } from '@/features/itinerary/day-card-styles';
 import { spacing } from '@/theme/tokens';
 
@@ -52,20 +48,26 @@ export function ItineraryBoard({
     return m;
   }, [items]);
 
-  // Every droppable group across Ideas + all days (empty buckets included so
-  // they can receive a drop). Rebuilt from the cache on each render.
-  const groups = useMemo<Group[]>(() => {
-    const ideas = items.filter((it) => it.day_id === null);
-    const all: Group[] = [...buildDayGroups(null, ideas, false)];
-    days.forEach((d) => {
-      all.push(...buildDayGroups(d.id, items.filter((it) => it.day_id === d.id), true));
-    });
-    return all;
-  }, [days, items]);
-
-  const containerOfItem = (id: string) => groups.find((g) => g.items.some((i) => i.id === id))?.id;
-  const isContainer = (id: string) => groups.some((g) => g.id === id);
-  const groupItems = (id: string) => groups.find((g) => g.id === id)?.items ?? [];
+  /**
+   * Every day group is a droppable that *encloses* its rows, so plain
+   * closestCorners kept resolving to the group instead of the row under the
+   * cursor. `over` was then always a container, which made resolveDrop treat a
+   * within-day drag as "append to the end" — and a no-op when the row was
+   * already last, i.e. dragging a row upward did nothing at all.
+   *
+   * Prefer the row under the pointer, and fall back to the enclosing container
+   * so empty buckets and empty days are still valid drop targets. Container ids
+   * carry '::' (see containerId); item ids are plain uuids.
+   */
+  const collisionDetection: CollisionDetection = (args) => {
+    // pointerWithin is the most precise for a mouse, but it needs pointer
+    // coordinates — a keyboard drag has none, and leading with it left `over`
+    // null for the whole gesture, so arrow keys moved nothing.
+    const pointer = args.pointerCoordinates ? pointerWithin(args) : [];
+    const collisions = pointer.length > 0 ? pointer : closestCorners(args);
+    const row = collisions.find((c) => !String(c.id).includes('::'));
+    return row ? [row] : collisions;
+  };
 
   const onDragStart = (e: DragStartEvent) => {
     setActiveItem(itemsById.get(e.active.id as string) ?? null);
@@ -74,51 +76,23 @@ export function ItineraryBoard({
   const onDragEnd = (e: DragEndEvent) => {
     setActiveItem(null);
     const { active, over } = e;
-    if (!over) return;
-    const activeId = active.id as string;
-    const item = itemsById.get(activeId);
-    if (!item) return;
-
-    const fromContainer = containerOfItem(activeId);
-    if (!fromContainer) return;
-
-    const overId = over.id as string;
-    const toContainer = isContainer(overId) ? overId : containerOfItem(overId) ?? fromContainer;
-    const overIndex = isContainer(overId)
-      ? null
-      : ((over.data.current?.sortable?.index as number | undefined) ?? null);
-
-    const target = groupItems(toContainer);
-    let reordered: Item[];
-    if (fromContainer === toContainer) {
-      const oldIndex = target.findIndex((i) => i.id === activeId);
-      const newIndex = overIndex == null ? target.length - 1 : overIndex;
-      if (oldIndex === -1 || oldIndex === newIndex) return; // no move
-      reordered = arrayMove(target, oldIndex, newIndex);
-    } else {
-      const insertAt = overIndex == null ? target.length : overIndex;
-      reordered = [...target.slice(0, insertAt), item, ...target.slice(insertAt)];
-    }
-
-    const idx = reordered.findIndex((i) => i.id === activeId);
-    const prev = reordered[idx - 1] ?? null;
-    const next = reordered[idx + 1] ?? null;
-    const order_key = generateKeyBetween(prev?.order_key ?? null, next?.order_key ?? null);
-
-    const { dayId, bucket } = parseContainerId(toContainer);
-    const clearTime = item.time_bucket !== bucket; // cross-bucket → drop the exact time
-    onMoveItem(item, {
-      day_id: dayId,
-      time_bucket: bucket,
-      start_time: clearTime ? null : item.start_time,
-      order_key,
+    // All drop resolution lives in resolveDrop (drag-model.ts) so it can be
+    // unit-tested without a browser; this handler only adapts dnd-kit's event.
+    const resolved = resolveDrop({
+      days,
+      items,
+      activeId: active.id as string,
+      overId: (over?.id as string | undefined) ?? null,
+      overIndex: (over?.data.current?.sortable?.index as number | undefined) ?? null,
     });
+    if (!resolved) return;
+    onMoveItem(resolved.item, resolved.patch);
   };
 
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCorners}
+      collisionDetection={collisionDetection}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       onDragCancel={() => setActiveItem(null)}

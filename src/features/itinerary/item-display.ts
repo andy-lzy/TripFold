@@ -1,8 +1,9 @@
 import type { Bucket, ItemType } from '@/services/items';
 import { categoryHues, palette } from '@/theme/tokens';
 
-/** Buckets in day order; null = "Anytime". */
-export const BUCKETS: Bucket[] = ['morning', 'afternoon', 'evening'];
+// Defined in the leaf module buckets.ts so pure domain code (drag-model.ts) can
+// use it without importing the theme; re-exported here for existing importers.
+export { BUCKETS } from '@/features/itinerary/buckets';
 
 export function bucketLabel(b: Bucket | null): string {
   switch (b) {

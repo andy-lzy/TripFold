@@ -17,6 +17,8 @@ The registry of every design file: what it's for, and when to update it. If a fi
 | [`design/mockups/tripfold-ui-direction.html`](design/mockups/tripfold-ui-direction.html) | Source of the visual mockups (8 screens + rationale). Published copy: https://claude.ai/code/artifact/460d98cc-96bb-4675-b9c1-8c9109373d7f | Mockups iterate — keep file and artifact in sync |
 | [`../README.md`](../README.md) | Project one-pager for anyone landing in the repo | Status milestones |
 | [`../CLAUDE.md`](../CLAUDE.md) | Working context for Claude Code sessions (doc map, conventions, current phase) | Phase transitions or convention changes |
+| [`qa/manual_testing.md`](qa/manual_testing.md) | Human-testing checklist — mobile, real input, feel | A feature lands that a person must judge |
+| [`qa/automated_testing.md`](qa/automated_testing.md) | What the test suites cover, how to run them, and what is still uncovered | Tests are added, or coverage gaps close |
 
 ## Planned files (created when their phase starts — add rows here as they land)
 
@@ -26,7 +28,6 @@ The registry of every design file: what it's for, and when to update it. If a fi
 | `engineering/design_tokens.md` (or `src/theme/`) | Phase 0 | Tokens from ui_design §2 encoded for React Native |
 | `engineering/import_pipeline.md` | Phase 3 | LLM import: JSON schema, prompts, multimodal handling, preview/leftovers contract |
 | `engineering/coverage_rules.md` | Phase 2 | Exact derivation rules: night coverage, chapter transitions, overrides |
-| [`qa/manual_testing.md`](qa/manual_testing.md) | ✅ exists | Human-testing checklist — mobile, real input, feel; ticked as features land |
 
 ## House rules
 

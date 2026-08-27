@@ -45,6 +45,10 @@ function SortableRow({
   return (
     <div
       ref={setNodeRef}
+      // Test hooks: RN-web renders roleless divs, so e2e drags need a stable
+      // way to find a specific row and its drag activator.
+      data-testid="item-row"
+      data-item-id={item.id}
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
@@ -56,6 +60,7 @@ function SortableRow({
           ref={setActivatorNodeRef}
           {...attributes}
           {...listeners}
+          data-testid="item-grip"
           style={{ cursor: 'grab', touchAction: 'none', display: 'flex' }}
           aria-label="Drag to reorder"
         >
@@ -96,7 +101,12 @@ function DroppableGroup({
   return (
     <View style={styles.group}>
       {label ? <Text style={styles.groupLabel}>{label}</Text> : null}
-      <div ref={setNodeRef} style={{ minHeight: 8, borderRadius: 8, background: isOver ? palette.nowSoft : 'transparent' }}>
+      <div
+        ref={setNodeRef}
+        data-testid="drop-zone"
+        data-container-id={id}
+        style={{ minHeight: 8, borderRadius: 8, background: isOver ? palette.nowSoft : 'transparent' }}
+      >
         <SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
           {items.length === 0 ? (
             <Text style={[styles.empty, { paddingVertical: 4 }]}>Drop here</Text>
