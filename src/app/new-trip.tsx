@@ -1,5 +1,7 @@
+import { useAuth } from '@/providers/auth-provider';
+import { accountKeys } from '@/providers/account-cache';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -18,6 +20,7 @@ import { createTrip } from '@/services/trips';
 import { fonts, palette, radii, spacing } from '@/theme/tokens';
 
 export default function NewTripScreen() {
+  const { session, loading, isCurrentAccount } = useAuth();
   const router = useRouter();
   const qc = useQueryClient();
   const [name, setName] = useState('');
@@ -28,7 +31,8 @@ export default function NewTripScreen() {
   const create = useMutation({
     mutationFn: createTrip,
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['trips'] });
+      if (!isCurrentAccount()) return;
+      qc.invalidateQueries({ queryKey: accountKeys.trips(session?.user.id) });
       router.back();
     },
     onError: (e: Error) => setError(e.message),
@@ -43,6 +47,9 @@ export default function NewTripScreen() {
       end_date: endDate ?? startDate,
     });
   };
+
+  if (loading) return null;
+  if (!session) return <Redirect href="/sign-in" />;
 
   return (
     <SafeAreaView style={styles.screen}>

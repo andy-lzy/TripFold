@@ -59,7 +59,7 @@ function client(key: string, accessToken?: string) {
 const admin = () => client(LOCAL_SERVICE_KEY);
 
 /** Creates a confirmed user and returns a live session, bypassing email. */
-async function mintUser() {
+export async function mintUser() {
   const email = `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@tripfold.test`;
   const password = 'e2e-password-not-a-secret';
 
@@ -79,15 +79,15 @@ async function mintUser() {
 
 export const test = base.extend<Fixtures>({
   // eslint-disable-next-line no-empty-pattern
-  db: async ({}, use) => {
+  db: async ({}, provide) => {
     const { session } = await mintUser();
     const asUser = client(LOCAL_ANON_KEY, session.access_token);
     // Stash the session so the signedIn fixture can reuse the same identity.
     (asUser as unknown as { __session: typeof session }).__session = session;
-    await use(asUser);
+    await provide(asUser);
   },
 
-  signedIn: async ({ page, db }, use) => {
+  signedIn: async ({ page, db }, provide) => {
     const session = (db as unknown as { __session: { access_token: string; refresh_token: string } })
       .__session;
     // Same shape as a magic-link redirect; the app has detectSessionInUrl on web.
@@ -96,11 +96,11 @@ export const test = base.extend<Fixtures>({
         `&expires_in=3600&token_type=bearer&type=magiclink`,
     );
     await page.getByText('Your trips').waitFor();
-    await use(page);
+    await provide(page);
   },
 
-  seed: async ({ db }, use) => {
-    await use(async (spec) => {
+  seed: async ({ db }, provide) => {
+    await provide(async (spec) => {
       const start = new Date();
       const end = new Date(start.getTime() + (spec.days - 1) * 86_400_000);
       const iso = (d: Date) => d.toISOString().slice(0, 10);

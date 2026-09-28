@@ -21,6 +21,7 @@ This is the v2 fresh start (2026-07). The old email-first codebase is archived a
 
 ## Testing / dev notes
 
+- **Account cache isolation (2026-09-28):** AuthProvider owns an identity-specific QueryClient. Account changes clear/replace it and remount screens; same-user token refreshes preserve it. All trip/day/item keys and invalidations use `accountKeys` with the current user ID. Late mutations retain the retired client; deferred delete cleanup and navigation callbacks must check `isCurrentAccount()` before acting after an identity change. Unit and cross-tab browser regressions cover isolation. No persistent offline cache is implemented yet.
 - Manual-test checklist: `docs/qa/manual_testing.md`.
 - **Tests (D28)**: `npm test` = jest unit tests on pure logic (no services, <1s). `npm run test:e2e` = Playwright in a real browser against a **local** Supabase (`npx supabase start`, needs Docker) — never the hosted project; `assertLocalOnly()` enforces that. Coverage and gaps: `docs/qa/automated_testing.md`.
 - **Known migration gap**: `supabase/migrations/` has no `GRANT` statements — the hosted project works only because it predates Supabase turning off auto-exposure of new `public` tables. A DB built from migrations alone is unreachable by the app; `supabase/seed.sql` re-adds grants **locally only**. Fix when convenient: `npx supabase db diff --linked -f capture_grants` (a no-op against production, which already has them).

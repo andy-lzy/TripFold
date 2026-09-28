@@ -1,3 +1,4 @@
+import { accountKeys } from '@/providers/account-cache';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -43,7 +44,7 @@ import { fonts, palette, radii, spacing } from '@/theme/tokens';
  */
 export default function TripDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { session, loading } = useAuth();
+  const { session, loading, isCurrentAccount } = useAuth();
   const router = useRouter();
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
@@ -61,19 +62,19 @@ export default function TripDetailScreen() {
   const UNDO_WINDOW_MS = 5000;
 
   const trip = useQuery({
-    queryKey: ['trip', id],
+    queryKey: accountKeys.trip(session?.user.id, id),
     queryFn: () => getTrip(id!),
     enabled: !!session && !!id,
   });
 
   const daysQuery = useQuery({
-    queryKey: ['days', id],
+    queryKey: accountKeys.days(session?.user.id, id),
     queryFn: () => listDays(id!),
     enabled: !!session && !!id,
   });
 
   const itemsQuery = useQuery({
-    queryKey: ['items', id],
+    queryKey: accountKeys.items(session?.user.id, id),
     queryFn: () => listItems(id!),
     enabled: !!session && !!id,
   });
@@ -94,7 +95,7 @@ export default function TripDetailScreen() {
         time_bucket: input.bucket,
         order_key: input.orderKey,
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['items', id] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: accountKeys.items(session?.user.id, id) }),
   });
 
   const editItem = useMutation({
@@ -110,7 +111,7 @@ export default function TripDetailScreen() {
         order_key?: string;
       };
     }) => updateItem(input.id, input.patch),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['items', id] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: accountKeys.items(session?.user.id, id) }),
   });
 
   const reorder = useMutation({
@@ -118,9 +119,9 @@ export default function TripDetailScreen() {
     // Optimistic: swap the two order keys in cache and re-sort so the row moves
     // instantly; the two writes + refetch reconcile in the background.
     onMutate: async ({ a, b }) => {
-      await qc.cancelQueries({ queryKey: ['items', id] });
-      const prev = qc.getQueryData<Item[]>(['items', id]);
-      qc.setQueryData<Item[]>(['items', id], (old) =>
+      await qc.cancelQueries({ queryKey: accountKeys.items(session?.user.id, id) });
+      const prev = qc.getQueryData<Item[]>(accountKeys.items(session?.user.id, id));
+      qc.setQueryData<Item[]>(accountKeys.items(session?.user.id, id), (old) =>
         (old ?? [])
           .map((it) =>
             it.id === a.id
@@ -134,9 +135,9 @@ export default function TripDetailScreen() {
       return { prev };
     },
     onError: (_e, _v, ctx) => {
-      if (ctx?.prev) qc.setQueryData(['items', id], ctx.prev);
+      if (ctx?.prev) qc.setQueryData(accountKeys.items(session?.user.id, id), ctx.prev);
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: ['items', id] }),
+    onSettled: () => qc.invalidateQueries({ queryKey: accountKeys.items(session?.user.id, id) }),
   });
 
   // Web drag drop: apply the item's new day/bucket/time/order to cache instantly,
@@ -145,9 +146,9 @@ export default function TripDetailScreen() {
     mutationFn: ({ item, patch }: { item: Item; patch: ItemMovePatch }) =>
       updateItem(item.id, patch),
     onMutate: async ({ item, patch }) => {
-      await qc.cancelQueries({ queryKey: ['items', id] });
-      const prev = qc.getQueryData<Item[]>(['items', id]);
-      qc.setQueryData<Item[]>(['items', id], (old) =>
+      await qc.cancelQueries({ queryKey: accountKeys.items(session?.user.id, id) });
+      const prev = qc.getQueryData<Item[]>(accountKeys.items(session?.user.id, id));
+      qc.setQueryData<Item[]>(accountKeys.items(session?.user.id, id), (old) =>
         (old ?? [])
           .map((it) => (it.id === item.id ? { ...it, ...patch } : it))
           .sort((x, y) => (x.order_key < y.order_key ? -1 : x.order_key > y.order_key ? 1 : 0)),
@@ -155,9 +156,9 @@ export default function TripDetailScreen() {
       return { prev };
     },
     onError: (_e, _v, ctx) => {
-      if (ctx?.prev) qc.setQueryData(['items', id], ctx.prev);
+      if (ctx?.prev) qc.setQueryData(accountKeys.items(session?.user.id, id), ctx.prev);
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: ['items', id] }),
+    onSettled: () => qc.invalidateQueries({ queryKey: accountKeys.items(session?.user.id, id) }),
   });
 
   // The DB delete. Cache is already updated optimistically at queue time, so this
@@ -165,7 +166,7 @@ export default function TripDetailScreen() {
   // still-present row back into view).
   const removeItem = useMutation({
     mutationFn: (item: Item) => deleteItem(item.id),
-    onSettled: () => qc.invalidateQueries({ queryKey: ['items', id] }),
+    onSettled: () => qc.invalidateQueries({ queryKey: accountKeys.items(session?.user.id, id) }),
   });
 
   const clearDeleteTimer = () => {
@@ -176,12 +177,12 @@ export default function TripDetailScreen() {
   };
 
   const removeFromCache = (item: Item) =>
-    qc.setQueryData<Item[]>(['items', id], (old) =>
+    qc.setQueryData<Item[]>(accountKeys.items(session?.user.id, id), (old) =>
       (old ?? []).filter((it) => it.id !== item.id),
     );
 
   const restoreToCache = (item: Item) =>
-    qc.setQueryData<Item[]>(['items', id], (old) =>
+    qc.setQueryData<Item[]>(accountKeys.items(session?.user.id, id), (old) =>
       [...(old ?? []).filter((it) => it.id !== item.id), item].sort((x, y) =>
         x.order_key < y.order_key ? -1 : x.order_key > y.order_key ? 1 : 0,
       ),
@@ -219,12 +220,12 @@ export default function TripDetailScreen() {
   useEffect(() => {
     return () => {
       clearDeleteTimer();
-      if (pendingRef.current) {
+      if (pendingRef.current && isCurrentAccount()) {
         deleteItem(pendingRef.current.id).catch(() => {});
         pendingRef.current = null;
       }
     };
-  }, []);
+  }, [isCurrentAccount]);
 
   const save = useMutation({
     mutationFn: (patch: {
@@ -233,13 +234,13 @@ export default function TripDetailScreen() {
       end_date: string | null;
     }) => updateTrip(id!, patch),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['trips'] });
-      qc.invalidateQueries({ queryKey: ['trip', id] });
-      qc.invalidateQueries({ queryKey: ['days', id] }); // dates changed → days regrow
+      qc.invalidateQueries({ queryKey: accountKeys.trips(session?.user.id) });
+      qc.invalidateQueries({ queryKey: accountKeys.trip(session?.user.id, id) });
+      qc.invalidateQueries({ queryKey: accountKeys.days(session?.user.id, id) }); // dates changed → days regrow
       // Regrow relocates items too: trimming a day sets its items' day_id to
       // NULL (schema: on delete set null = Ideas). Without this the item
       // vanishes from the board until a reload.
-      qc.invalidateQueries({ queryKey: ['items', id] });
+      qc.invalidateQueries({ queryKey: accountKeys.items(session?.user.id, id) });
       setEditing(false);
     },
   });
@@ -290,7 +291,8 @@ export default function TripDetailScreen() {
 
   const runDelete = () =>
     deleteTrip(t.id).then(() => {
-      qc.invalidateQueries({ queryKey: ['trips'] });
+      if (!isCurrentAccount()) return;
+      qc.invalidateQueries({ queryKey: accountKeys.trips(session?.user.id) });
       router.replace('/');
     });
 

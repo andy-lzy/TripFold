@@ -1,3 +1,4 @@
+import { accountKeys } from '@/providers/account-cache';
 import { useQuery } from '@tanstack/react-query';
 import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -22,7 +23,7 @@ import { fonts, palette, radii, spacing } from '@/theme/tokens';
 export default function ShelfScreen() {
   const { session, loading } = useAuth();
   const router = useRouter();
-  const trips = useQuery({ queryKey: ['trips'], queryFn: listTrips, enabled: !!session });
+  const trips = useQuery({ queryKey: accountKeys.trips(session?.user.id), queryFn: listTrips, enabled: !!session });
   const [pendingDelete, setPendingDelete] = useState<Trip | null>(null);
 
   if (loading) {

@@ -25,6 +25,10 @@ Each test mints its own throwaway user and seeds through the API, so tests never
 
 ## Coverage today
 
+**Account cache isolation — 2026-09-28**
+- Unit: `src/providers/account-cache.test.ts` (5 tests) covers sign-out/re-entry, direct account switching, same-user refresh preservation, cancellation of an in-flight query, isolation from late mutation rollback, and account-scoped keys.
+- Browser: `e2e/account-switch.spec.ts` switches identities through a second tab while the original app stays mounted, delays the new account's trip list, verifies the previous trip is absent during loading, then checks cross-tab sign-out. It uses real local Supabase accounts; reloading the original page would hide the regression.
+
 **Unit — `src/features/itinerary/drag-model.test.ts` (18 tests)**
 Container id round-tripping, bucket group building, and every branch of `resolveDrop()`: order-key placement between neighbours, index maths, no-op and null paths, cross-day/Ideas moves, and all four D21 exact-time cases.
 
