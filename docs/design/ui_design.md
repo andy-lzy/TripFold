@@ -1,6 +1,6 @@
 # TripFold v2 — UI/UX Design Specification (Round 2)
 
-**Status**: Draft for discussion — round 2, research-backed
+**Status**: Planned UX specification; map direction revised 2026-09-26 (D29–D32). These map features are not yet implemented. Existing HTML/published mockups predate this revision; this specification governs behavior.
 **Date**: 2026-07-19
 **Companion**: [`product_design.md`](product_design.md) (product/technical design)
 **Visual mockups**: https://claude.ai/code/artifact/460d98cc-96bb-4675-b9c1-8c9109373d7f — six high-fidelity screens plus the research evidence and round-1→2 deltas.
@@ -15,7 +15,7 @@ Round 1 ("plans that read like tickets") was judged clean but not eye-catching e
 |---|---|---|
 | **Tripsy** (App Store Award finalist) | Reviewers call it "a modern travel magazine" vs TripIt's "corporate spreadsheet from 2012". Its loved traits: cover photos on every trip, live photo background during trip creation, colorful category icons, native modal sheets. | Full-bleed photo covers, editorial serif display type, color-coded category system, sheet-based editing |
 | **Flighty** (Apple Design Award 2023, interaction) | Philosophy: "airport boards have one line per flight — 50 years of figuring out what's important." Key info front and center, progress rings, calm "boringly obvious" restraint. | One-line itinerary items, monospaced data voice, Day 3/9 progress ring, restraint everywhere data appears |
-| **Flighty's signature surface** | Its most-shared screen is the dark map with a glowing route — simultaneously the prettiest and clearest read of a journey. | New **dark route map** screen + a mini route strip atop every day |
+| **Flighty's signature surface** | Dark route styling inspired the original map concept. | Optional dark presentation; daylight readability and trip readiness now govern the map (D29–D32) |
 | **Airbnb 2025 redesign** ("Lava") | Industry moved from flat minimalism to warm/tactile/alive: soft depth, texture, playful gradients, motion. | Grain-textured cover art, gradient AI CTAs, soft shadows — clean but never sterile |
 | **2025–26 trend reports** | Minimalism now means *clarity*, not emptiness; personalization and micro-interactions differentiate. | Whitespace + big type, but every screen keeps one emotional moment |
 
@@ -62,26 +62,45 @@ Rules unchanged: semantic colors never decorative; status = color + word; sunset
 - **Day cards are one line**: `D4 · SEP 17 — Kyoto temples — 24°`, plus a row of **category color dots** previewing the day's shape ("● ● ● ● 4 stops"). Today gets the sunset ring + TODAY pill.
 
 ### 3.3 Day Rail — *pain: easy access to detailed plans*
-- **Route strip** at top: miniature dark map with the day's glowing path, "5 STOPS · 4.2 KM", tap → full map. Every day leads with its shape.
+- **Next commitment first during travel**: time, arrival instructions, directions, and proof action precede any map strip. A single located stop can open a map. An optional route strip appears only when useful; routed paths and distances wait for Phase 7 data.
 - Items follow Flighty's one-line rule: time (mono) · category dot · name; sub-detail one line under, everything else one tap deeper.
 - Travel legs between items in small mono caps ("8 MIN WALK").
 - **Boarding-pass card** (unchanged from round 1) for bookings, in sequence in the day.
 - Bottom bar: `+ Add` (ink) and `✦ Paste plan` (sunset gradient — the AI entry point).
 
-### 3.4 Route Map (dark) — *the screen people screenshot*
-- Full-screen **night map**: faint street grid, park/river hints, the day's route as a glowing sunset path with numbered glow-dot stops.
-- Glass bottom sheet: day title, "4 STOPS · 4.2 KM · MOSTLY WALKING", ordered stop list with times, and **"✦ Optimize order"** (gradient) — the future AI optimizer has a natural home from day one; pre-optimizer it can simply re-order by geography.
-- This screen doubles as the share-image generator later (social-exportable day maps).
+### 3.4 Trip / Day Map — *where, when, and what still needs arranging*
 
-#### Map behavior rules (multi-city / flights)
-Research basis: Wanderlog scopes its planning map to the destination and keeps flights off it entirely; Polarsteps' world-journey arc is beloved *as a memory feature*, not a planning surface. Hence:
+The map supports the questions **"Will this day work?"** and **"What still needs arranging?"** Build order: booking gaps on the journey (Phase 4), actual arrival points (Phase 5), fixed-time checks (Phase 7). Behavior and future data requirements live in `product_design.md` §3.3a/3.5; `../roadmap.md` governs scope.
 
-1. **Scoped** — a route map renders exactly one day's stops within one coherent area (cluster radius ~50 km). The trip-level Map tab shows one **chapter per city** (derived by distance-clustering geocoded items; user can rename chapters), presented as swipeable city cards — never one zoomed-out map of the whole trip.
-2. **Earned** — the day route strip and map only appear once a day has ≥2 geocoded stops in one cluster. Zero placed stops → no map UI at all, not an empty placeholder. This is the "user adds it if they want" behavior: attaching locations is what summons the map.
-3. **Flights are transitions, not routes** — flights/long trains are boarding-pass cards in the rail and chapter dividers on the Map tab (`✈ TYO → KYO` between city maps). They are never drawn as lines on a planning map.
-4. **Journey view is dessert** — a Polarsteps-style zoomed-out arc view connecting chapters is a post-MVP *relive/share* surface (great for the end-of-trip recap and social export), never the default planning view.
+#### Map behavior rules (D29; supersedes D7)
 
-Consequence for data model: none needed beyond what exists (items already carry lat/lng); chapter derivation is computed, not stored, though a `trip_chapters` cache table can be added later if renaming sticks.
+1. **Two scales** — `Trip` shows overnight locations and transitions across the whole journey; `Day` shows the selected day's stops. During travel, default to today; during preparation, default to Trip. Switching scale preserves the selected day. The practical trip overview ships in MVP; a decorative post-trip journey recap remains backlog.
+2. **Useful with one pin** — one located hotel or meeting point is enough to open its map. Two endpoints are needed for a connector, and routing data is needed for a routed path. With no located items, show an explanation and an add-location action, without fabricated pins.
+3. **Editable geography** — suggest city/area chapters from the plan, but let travelers rename, regroup, or override them. A 50 km radius is not a hard boundary. Preserve explicit choices; missing or ambiguous locations stay unresolved.
+4. **Honest connections** — flights and long trains may appear as labeled schematic transitions in Trip view; they are not street routes. Day view focuses on local stops and relevant arrival/departure endpoints. MVP has pins and schematic connectors only, with no inferred route distances or travel times.
+5. **Readable outdoors** — use a clear light presentation for daylight and offer dark styling. Status uses words/icons as well as color. A glow or glass treatment must not obscure labels, and no decorative animation is required to understand the plan.
+6. **Commitments before decoration** — the Day map sheet shows the next commitment, arrival instructions, directions, and proof action. A miniature map never displaces those details in the day rail.
+
+#### Booking gaps on the journey (Phase 4; D30)
+
+- Show the coverage engine's existing gaps in context: "Tonight: no accommodation recorded" or "Kyoto → Tokyo: transport not arranged." Selecting a gap opens the same booking task/detail used by Bookings; there is no second checklist or separate status to maintain.
+- A missing stay has no invented hotel pin. Attach its label to a known overnight area or keep it in the sheet when location is unknown. Nearby attractions alone do not establish the overnight city.
+- Use a dashed, labeled schematic connector for an unresolved transfer only when its endpoints are known. It means "arrangement unresolved," not a real road/train route. Booking status and availability of routing data are separate.
+- Offer "Driving," "Buy tickets there," and "No booking needed" resolutions with visible meaning; these resolve the arrangement without claiming a reservation exists. Do not infer that every city change needs an advance ticket.
+- Distinguish no confirmation recorded, traveler-marked booked, and confirmation attached. An imported itinerary mentioning a hotel is not proof of a booking; an attachment is not independent provider verification.
+
+#### Actual arrival points (Phase 5; D31)
+
+- An item may carry parking, an entrance, a tour meeting point, pickup point, or station exit alongside the venue. The selected navigation target is labeled explicitly; the venue remains visible.
+- Extract instructions from confirmations when available, retain source references, and let the traveler review/correct them. Unresolved instructions remain text rather than a guessed coordinate.
+- Day sheet example: "Pier 3 meeting point · arrive 20 minutes early" with `Directions` and `Open ticket`. Sensitive proof follows the same share permissions as booking details.
+
+#### Check this day (Phase 7; D32)
+
+- Replace the early "Optimize order" CTA with **"Check this day"**, only once the checking capability ships. Fixed commitments use a lock label; flexible activities remain distinguishable. A time alone need not mean a reservation.
+- Show travel estimates and available buffers between commitments. Example: lunch ends at 14:00, estimated travel is 40 minutes, and boarding closes at 14:30 → a 10-minute shortfall. Explain the times and assumptions behind each warning.
+- Missing travel/duration data yields "Cannot assess yet," not a reassuring pass. Offer manual changes such as shorten, move, or skip a flexible activity. Never silently move or clear a fixed reservation time.
+- Later optimization may propose moving flexible stops around fixed commitments, with a preview and explicit acceptance. Comprehensive opening-hours checks, live traffic, and automatic replanning are deferred.
 
 ### 3.5 Booking Checklist — *pain: track bookings* (upgraded from a passive "pocket")
 The plan itself declares which bookings should exist, so the bookings tab is a **checklist that knows what's missing**, not a filing cabinet.
@@ -128,7 +147,7 @@ Detail page grammar (mockup screen 07, shown as a Stay): serif title + mono kind
 
 1. **Cover → hero morph** — shared-element expansion when opening a trip; the app's identity transition.
 2. **Paste-to-plan deal-in** — imported items animate onto the rail one by one; reviewable, undoable, then Confirm.
-3. **Route draw-on** — opening the map draws the glowing path stop-to-stop (~600ms), progress-ring style.
+3. **Map transitions** — preserve context when switching Trip/Day or selecting a gap; optional route draw-on only after routing ships, never required to reveal essential details.
 4. **Drag with lift** — reorder with tilt + slot preview; alternative "Move to day…" menu for accessibility.
 5. All motion respects reduced-motion; nothing loops idly.
 
@@ -171,5 +190,5 @@ Architecture is already collab-ready (`trip_members`, row-per-item, realtime —
 ## 7. Open Questions
 
 1. Serif choice on Android (no New York): Lora / Fraunces via embedded font, or accept platform serif?
-2. Route strip on every day requires early map-tile dependency — MapLibre + free tiles vs defer strip to the map tab only for MVP? (Softened by the "earned" rule: many days won't qualify for a map at all.)
+2. ~~Route strip on every day~~ — resolved by D29/D32: optional, below the next commitment; routed strips wait for Phase 7. MVP maps show pins/schematic connections.
 3. Weather on day cards (shown in mockup): free tier (Open-Meteo) is available — include in MVP or cut?

@@ -1,6 +1,6 @@
 # TripFold — Product & Technical Design
 
-**Status**: Design complete — Phase 0 (scaffolding) is next
+**Status**: Product specification, not an implementation inventory. Phases 0–1 are built; later features remain planned. Map direction revised 2026-09-26 (D29–D32); see the canonical roadmap for sequencing.
 **Date**: 2026-07-19
 **Supersedes**: all v1 "email-first" docs (now archived in `C:\Projects\TripFold-old\docs\`)
 **Siblings**: [`../product/positioning.md`](../product/positioning.md) (thesis & competitive) · [`../roadmap.md`](../roadmap.md) (phases & MVP scope) · [`ui_design.md`](ui_design.md) (visual/UX spec) · [`../decisions.md`](../decisions.md) (decision log)
@@ -41,8 +41,9 @@ Core jobs-to-be-done:
 - "Let me sketch my Japan trip's 9 days before I book anything."
 - "Show me tomorrow's plan at a glance while I'm standing in a metro station."
 - "I have a wall of text (my notes / a ChatGPT answer / a blog itinerary) — turn it into a real plan."
-- "Where is everything today, on a map, in order?"
-- (later) "Reorder these 6 places into something that's actually walkable with real travel times."
+- "Where am I going, and which overnight stays or transfers still need arranging?"
+- (later) "Which entrance or meeting point do I actually navigate to?"
+- (later) "Can I reach my fixed commitments in time, and what can I move if I can't?"
 - (later) "My flight confirmation is in Gmail — pull it in."
 
 ---
@@ -68,11 +69,20 @@ Core jobs-to-be-done:
 #### 3.3 Views
 - **Trip overview**: vertical timeline of all days, each day a collapsible card showing its items — the "show someone the whole plan in one scroll" view.
 - **Day view**: single day, full detail, edit-in-place — the "what are we doing today" view. Today's day is one tap from the trip card while the trip is ongoing.
-- **Map view** (per day, and whole trip): pins for geocoded items, numbered in visit order, polyline connecting them. Read-only in MVP.
+- **Map view**: Trip / Day scales with located items and booking gaps from the shared coverage engine. MVP connections are explicitly schematic, not routed polylines. Selecting a gap opens the existing booking flow; map-based itinerary editing and routing are deferred. See §3.3a.
+
+#### 3.3a Map readiness and arrival details (planned; D29–D31)
+
+- **Phase 4 — booking gaps on the journey.** Trip view shows known overnight locations and transport transitions; Day view shows stops and the next commitment. A single located item is useful. Suggest editable area/city groupings; do not enforce a fixed distance radius or overwrite the traveler's grouping choices.
+- Both map and Bookings render the same derived needs and persisted resolutions. Use stable need identities so regrouping a map cannot lose a dismissal or duplicate a booking task. Unknown locations remain unresolved; never invent a hotel pin for an uncovered night or infer an overnight city solely from nearby activities.
+- A transfer can be arranged through a booking, driving, buying tickets on arrival, or an explicit no-booking-needed choice. Preserve that distinction in coverage and map labels. Schematic links do not assert a route, mode, duration, or ticket requirement.
+- Keep booking evidence separate from intent: an itinerary mention is not a reservation; traveler-marked booked and confirmation attached are distinguishable, and neither implies live verification with the provider.
+- **Phase 5 — actual arrival points.** Support optional labeled locations/instructions for parking, entrance, meeting, pickup, or station exit, plus a chosen navigation target alongside the venue. Keep import source references and user corrections. Imported targets require review; unresolvable instructions remain text. Surface relevant arrival lead time and proof in the day view; apply existing share permissions.
+- **Future data work:** coordinates alone are insufficient for this behavior. Chapter overrides, need resolutions, multiple arrival points, provenance, and navigation-target selection require a schema/API design review in their respective phases. This document does not claim those fields exist in the current implementation. UX is specified in `ui_design.md` §3.4.
 
 ### Tier 2 — AI features (the differentiators)
 
-Priority order changed based on discussion: **paste-to-plan ships first**, the route optimizer ships later. Rationale: paste-to-plan is one cheap LLM call with no maps dependency and directly serves the "I drop in a long text of detailed plans" use case; the optimizer needs a paid maps stack and careful UX.
+Priority: **paste-to-plan ships first**; deterministic day checks precede route optimization. Import serves existing plans without a routing dependency. Reliable scheduling needs explicit commitments, durations, travel estimates, and careful handling of missing information; an LLM is not required for the checks.
 
 #### 3.4 Import-to-plan (v1, flagship AI feature — multimodal)
 - User pastes any free text — their own notes, a ChatGPT-generated itinerary, a travel-blog excerpt — **or an itinerary image/screenshot** (e.g. a ChatGPT-generated long itinerary picture; vision-capable model, same schema) into "Import plan".
@@ -82,10 +92,14 @@ Priority order changed based on discussion: **paste-to-plan ships first**, the r
 - Model: a small/cheap model (Claude Haiku-class or equivalent) is fully capable of this extraction task. Cost: a long paste is ~3–6K tokens ≈ **well under $0.01 per import**. This is the answer to "can LLM APIs do what ChatGPT does": yes — ChatGPT-the-product and the APIs are the same models; anything ChatGPT can write, the API can write, and for *parsing/structuring* we don't even need a frontier model.
 - ~~Follow-on: "Generate a draft" from a prompt~~ — **de-prioritized** after the pain-point investigation: ChatGPT does plan *generation* better in a conversation; our positioning is import → track → follow → share, not generation (see `../product/positioning.md`).
 
-#### 3.5 Day optimizer (v2, after MVP)
-- Input: a day's places. Output: suggested visit order + time slots + travel legs between items, respecting opening hours and meal times; warns when a day is overpacked.
-- This is ~70% a **maps problem** (travel-time matrix + route ordering + opening-hours constraints), ~30% LLM (interpreting preferences like "slow mornings", explaining the plan). Deterministic core = trustworthy results; LLM layer = feels smart.
-- Requires: Places API (details incl. opening hours) + travel-time matrix (Google Routes/Distance Matrix, or Mapbox). This is the one feature with real per-use API cost, hence deferred; the data model carries `place_id`/coords from day one so it slots in without migration.
+#### 3.5 Check this day, then optimize (Phase 7 and later; D32)
+- **First deliverable: checks without mutation.** Distinguish fixed commitments from flexible activities. Extract proposed fixed times/deadlines from confirmations for review; users can explicitly fix or release a commitment. A manually entered start time alone does not establish a booking or fixed status.
+- Inputs: local datetimes/timezones, user-entered activity durations, arrival/boarding deadlines or lead times, and routing estimates for the selected transport mode. Use known booking endpoints when available. No guessed travel time; missing inputs produce an incomplete assessment with the missing fields named.
+- Compute available buffer against the arrival deadline, accounting for the previous activity's end and estimated travel. A 14:00 finish + 40-minute journey versus 14:30 boarding cutoff yields a 10-minute shortfall. Show the assumptions, estimate source/freshness, and whether the result depends on a user-entered duration. Do not double-count a lead time when an explicit arrival deadline already includes it.
+- Explain conflicts in the day rail and map; offer manual shorten/move/skip actions for flexible activities. A successful check covers only the supplied constraints, not a guarantee that the day is feasible in all conditions.
+- **Fixed-time protection modifies D21 for future fixed items.** Dragging across buckets/days must not clear or change a fixed booking datetime. Explain the conflict and require an explicit edit/release of the commitment; preserve existing drag behavior for flexible items. Existing implementation remains unchanged until this feature ships.
+- **Later optimization:** propose ordering flexible stops around fixed commitments, with preview/accept/undo. Never silently reschedule bookings. Opening-hours verification, live-traffic checks, and automatic replanning are deferred until the basic check proves useful.
+- Future schema work includes commitment flexibility, duration, arrival deadline/lead time, and estimate metadata; review and migrate when implementing. The existing coordinates/place ID do not eliminate this work. Routing provider choice remains behind the Phase 7 adapter seam.
 
 #### 3.6 Trip assistant (later, exploratory)
 - Chat-with-your-trip ("swap day 2 and 3", "find a dinner spot near the hotel"). Only after 3.4/3.5 prove out.
@@ -256,7 +270,7 @@ Auth (Supabase magic link / OAuth)
       ├─ Overview tab   — all days, collapsible, one-scroll plan
       ├─ Day view       — swipeable Day 1…N; ordered items; drag to reorder;
       │                    [+ Add item] · [Paste plan into this day]
-      ├─ Map tab        — pins in visit order (day filter)
+      ├─ Map tab        — Trip / Day; pins, schematic transitions, shared booking gaps
       ├─ Ideas bucket   — unscheduled items, drag onto days
       └─ Trip settings  — dates, cover, share link, delete
    └─ Import plan (modal) — paste text → LLM draft → preview → confirm
@@ -268,7 +282,7 @@ Design language: see [`ui_design.md`](ui_design.md) — "a travel magazine with 
 
 ## 8. Build Phases
 
-Moved to [`../roadmap.md`](../roadmap.md) — the canonical phase plan, MVP scope, and deferral map. Summary: MVP = Phases 0–4 (itinerary core with buckets, booking coverage dashboard, multimodal import-to-plan, map lite, share links); v1.1 = share extension, notifications, image export, collab-lite; then collaboration → maps full + optimizer → email import.
+Moved to [`../roadmap.md`](../roadmap.md) — the canonical phase plan, MVP scope, and deferral map. Summary: MVP = Phases 0–4 (itinerary core with buckets, booking coverage, multimodal import, map lite with journey gaps, share links); v1.1 adds actual arrival points alongside sharing/import improvements; then collaboration → routing and fixed-time day checks → email import. Automatic optimization/replanning remains deferred beyond the initial day checks.
 
 ---
 

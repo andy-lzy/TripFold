@@ -30,7 +30,7 @@ This is the v2 fresh start (2026-07). The old email-first codebase is archived a
 ## Stack (decided — don't relitigate; see docs/decisions.md)
 
 - Expo (React Native) + TypeScript, Expo Router; **universal app** — iOS/Android/web targets from Phase 0 ("web for planning, phone for tracking"); **dev builds/prebuild, not Expo Go** (native modules: MapLibre, share extension)
-- Maps: **MapLibre** everywhere (native module + maplibre-gl on web), free vector tiles — chosen for custom dark style, offline tiles, web support
+- Maps: **MapLibre** everywhere (native module + maplibre-gl on web), free vector tiles. **Planned direction revised 2026-09-26 (D29–D32):** Trip/Day views and shared booking gaps (Phase 4), reviewed actual arrival points (Phase 5), fixed-time day checks before optimization (Phase 7). Daylight readability + optional dark styling; schematic connections are not routes. D29 supersedes D7; D32 protects future fixed commitments from D21's time-clearing drag behavior. Product/UI specs govern; old map mockups are not current behavior.
 - Supabase: Postgres + Auth (accounts-first) + RLS (checks `trip_members`, never `created_by`) + Realtime (unused until Phase 6) + Edge Functions (LLM calls, share links)
 - TanStack Query (server state, cache-first offline reads), Zustand (UI state)
 - Schema lives in `docs/design/product_design.md` §4 — items are rows with fractional `order_key`, never JSON blobs per day

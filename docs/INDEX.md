@@ -7,14 +7,14 @@ The registry of every design file: what it's for, and when to update it. If a fi
 | File | Purpose | Update when… |
 |---|---|---|
 | [`INDEX.md`](INDEX.md) | This registry | Any doc is added/removed/renamed |
-| [`decisions.md`](decisions.md) | Dated log of every product/design decision + rationale (D1–D16) | A decision is made or reversed — one row, never edit history |
+| [`decisions.md`](decisions.md) | Dated log of every product/design decision + rationale (through D32; map revision 2026-09-26) | A decision is made or reversed — one row, never edit history |
 | [`roadmap.md`](roadmap.md) | **Canonical** phase plan: MVP scope (Phases 0–4), v1.1, deferrals, non-goals | Scope changes — this file wins over any phase info elsewhere |
 | [`product/positioning.md`](product/positioning.md) | Thesis ("where your trip plan lives"), differentiators, sharing tiers, non-goals, market calibration | Positioning shifts or a new competitor matters |
 | [`product/pain_points.md`](product/pain_points.md) | Evidence: pain map across planning/booking/following, ChatGPT-image analysis, Wanderlog deep-dive | New research or competitive findings |
 | [`design/product_design.md`](design/product_design.md) | Features (tiers 1–3), data model (SQL schema), collab-readiness, tech stack, screen map | Feature behavior or schema changes |
 | [`design/ui_design.md`](design/ui_design.md) | Visual system (tokens, three type voices), screen-by-screen UX spec, map rules, booking grammar, collab layer, states/accessibility | Any UI/UX behavior changes |
 | [`design/ux_review.md`](design/ux_review.md) | UX review findings (A/B/C severity) + resolution mapping into the roadmap | New review rounds — append, don't rewrite |
-| [`design/mockups/tripfold-ui-direction.html`](design/mockups/tripfold-ui-direction.html) | Source of the visual mockups (8 screens + rationale). Published copy: https://claude.ai/code/artifact/460d98cc-96bb-4675-b9c1-8c9109373d7f | Mockups iterate — keep file and artifact in sync |
+| [`design/mockups/tripfold-ui-direction.html`](design/mockups/tripfold-ui-direction.html) | Source of the visual mockups (8 screens + rationale). **Predates D29–D32 map revision; current behavior is in the product/UI specs.** Published copy: https://claude.ai/code/artifact/460d98cc-96bb-4675-b9c1-8c9109373d7f | Mockups iterate — keep file and artifact in sync |
 | [`../README.md`](../README.md) | Project one-pager for anyone landing in the repo | Status milestones |
 | [`../CLAUDE.md`](../CLAUDE.md) | Working context for Claude Code sessions (doc map, conventions, current phase) | Phase transitions or convention changes |
 | [`qa/manual_testing.md`](qa/manual_testing.md) | Human-testing checklist — mobile, real input, feel | A feature lands that a person must judge |
