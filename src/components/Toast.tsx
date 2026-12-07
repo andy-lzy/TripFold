@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text } from 'react-native';
 
 import { fonts, palette, radii, spacing } from '@/theme/tokens';
@@ -16,14 +16,16 @@ type Props = {
  * fade out; only the pill itself catches touches.
  */
 export function Toast({ visible, message, actionLabel, onAction }: Props) {
-  const anim = useRef(new Animated.Value(0)).current;
+  const [anim] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
-    Animated.timing(anim, {
+    const animation = Animated.timing(anim, {
       toValue: visible ? 1 : 0,
       duration: 180,
       useNativeDriver: true,
-    }).start();
+    });
+    animation.start();
+    return () => animation.stop();
   }, [visible, anim]);
 
   return (

@@ -1,0 +1,66 @@
+import { test, expect } from './support/fixtures';
+
+test('missing night → booked stay → proof → persistent coverage and fixed dates', async ({ signedIn: page, seed, db }) => {
+  const { tripId } = await seed({ days: 10, items: [] });
+  const trip = await db.from('trips').update({ start_date: '2026-10-01', end_date: '2026-10-10' }).eq('id', tripId);
+  expect(trip.error).toBeNull();
+  const inserted = await db.from('itinerary_items').insert({ trip_id: tripId, type: 'lodging', title: 'First eight nights', order_key: 'a0', booking_state: 'booked', stay_check_in: '2026-10-01', stay_check_out: '2026-10-09' });
+  expect(inserted.error).toBeNull();
+  await page.goto(`/trip/${tripId}`);
+  await page.getByRole('tab', { name: 'Bookings' }).click();
+  await expect(page.getByText('8 of 9 nights covered')).toBeVisible();
+  await page.getByRole('button', { name: 'Add stay for 2026-10-09', exact: true }).click();
+  await page.getByLabel('Stay name', { exact: true }).fill('Last night hotel');
+  await page.getByRole('button', { name: 'Stay dates', exact: true }).click();
+  await page.getByRole('button', { name: 'Select 2026-10-09', exact: true }).click();
+  await page.getByRole('button', { name: 'Select 2026-10-10', exact: true }).click();
+  await page.getByText('Done', { exact: true }).click();
+  await page.getByLabel('Confirmation code', { exact: true }).fill('HOTEL-42');
+  await page.getByRole('radio', { name: 'Booked', exact: true }).click();
+  await page.getByRole('button', { name: 'Save stay', exact: true }).click();
+  await expect(page.getByText('9 of 9 nights covered')).toBeVisible();
+  await page.getByRole('tab', { name: 'Itinerary' }).click();
+  await page.getByRole('button', { name: 'View stay Last night hotel on 2026-10-10', exact: true }).click();
+  await expect(page.getByText(/HOTEL-42/)).toBeVisible();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.reload();
+  await page.getByRole('tab', { name: 'Bookings' }).click();
+  await expect(page.getByText('9 of 9 nights covered')).toBeVisible();
+  await page.getByRole('button', { name: 'View stay Last night hotel', exact: true }).click();
+  await expect(page.getByText(/HOTEL-42/)).toBeVisible();
+  await expect(page.getByText(/Check-out 2026-10-10/)).toBeVisible();
+  await page.getByRole('button', { name: 'Edit stay', exact: true }).click();
+  await page.getByRole('radio', { name: 'Not booked', exact: true }).click();
+  await page.getByRole('button', { name: 'Save stay', exact: true }).click();
+  await expect(page.getByText('8 of 9 nights covered')).toBeVisible();
+  await page.getByRole('button', { name: 'No stay needed for 2026-10-09' }).click();
+  await expect(page.getByText('8 of 8 nights covered')).toBeVisible();
+  await page.getByRole('button', { name: 'Require stay for 2026-10-09' }).click();
+  await expect(page.getByText('8 of 9 nights covered')).toBeVisible();
+  await db.from('trips').update({ start_date: '2026-11-01', end_date: '2026-11-03' }).eq('id', tripId);
+  await page.reload();
+  await page.getByRole('tab', { name: 'Bookings' }).click();
+  await expect(page.getByText('0 of 2 nights covered')).toBeVisible();
+  await expect(page.getByText('Stay extends outside trip dates. Review dates; your booking has not moved.').first()).toBeVisible();
+  const saved = await db.from('itinerary_items').select('stay_check_in,stay_check_out,booking').eq('trip_id', tripId).eq('title', 'Last night hotel').single();
+  expect(saved.data).toMatchObject({ stay_check_in: '2026-10-09', stay_check_out: '2026-10-10', booking: { confirmation: 'HOTEL-42' } });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: 'test-results/stay-coverage-mobile.png', fullPage: true });
+});
+
+test('failed save keeps the stay draft and does not claim coverage', async ({ signedIn: page, seed }) => {
+  const { tripId } = await seed({ days: 2, items: [] });
+  await page.goto(`/trip/${tripId}`);
+  await page.getByRole('tab', { name: 'Bookings' }).click();
+  await page.getByRole('button', { name: 'Add stay', exact: true }).click();
+  await page.getByLabel('Stay name', { exact: true }).fill('Unsaved hotel');
+  await page.route('**/rest/v1/itinerary_items*', async route => {
+    if (route.request().method() === 'POST') await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'Save failed' }) });
+    else await route.continue();
+  });
+  await page.getByRole('button', { name: 'Save stay', exact: true }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByLabel('Stay name', { exact: true })).toHaveValue('Unsaved hotel');
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.getByText('0 of 1 nights covered')).toBeVisible();
+});

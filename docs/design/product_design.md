@@ -292,3 +292,13 @@ Moved to [`../roadmap.md`](../roadmap.md) — the canonical phase plan, MVP scop
 2. **Fuzzy dates UX** — how "date-less" can a sketched trip be (e.g. "sometime in October, ~7 days") before it hurts the UI?
 3. **Geocoding provider** — validate free-tier autocomplete quality (Nominatim/Photon vs Mapbox free) during Phase 3.
 4. ~~Old repo disposition~~ — resolved: v2 lives in the fresh `C:\Projects\TripFold` repo; v1 archived at `C:\Projects\TripFold-old`.
+
+
+## Hotel coverage implementation — 2026-09-28
+
+Lodging now has independent `stay_check_in` / `stay_check_out` date columns. `stay_night_overrides(trip_id, night, reason)` stores exemptions. The first Bookings view and shared stay detail sheet use the rules in [coverage_rules.md](../engineering/coverage_rules.md); broader per-type details and transport coverage remain planned.
+
+
+## Fixed reservation scheduling — 2026-09-28
+
+`itinerary_items.reservation_date` records a non-stay commitment's calendar date independently of `day_id`. Fixed rows preserve their existing local `start_time` when trips change and are rendered by date. Missing/out-of-range dates surface a review notice. See [coverage rules](../engineering/coverage_rules.md) for protection and migration behavior.

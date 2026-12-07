@@ -51,3 +51,13 @@ Small items surfaced while using the built itinerary. Decide/build alongside Pha
 | P4 | Auto-sort by exact time | ✅ Done (2026-07-22). `sortByTime` (item-display.ts): timed items arrange chronologically in the slots they occupy; untimed items keep their manual `order_key` slots. Applied per-bucket in DayCard. *Known tension:* the ↑/↓ arrows on timed items are re-overridden by the time sort — acceptable for now (setting a time signals chronological intent); revisit when native drag (P5) lands. |
 | P5 | Real drag-and-drop reorder (incl. across days/Ideas) | ✅ **Web done + verified** (2026-08-25). Built 2026-07-22 via `@dnd-kit` behind a platform split: `ItineraryBoard.web.tsx` renders `WebDayCard.tsx` (grip handles); native keeps `ItineraryBoard.tsx`/`DayCard.tsx` with ↑/↓ arrows. Supports within-day reorder, cross-day + Ideas moves, and cross-bucket moves that **clear the exact time** (D21). **Verified 2026-08-25 by 14 Playwright e2e tests + 18 unit tests**, which caught two real defects: (a) `closestCorners` resolved every drop to the enclosing day container, so `over` was never a row — dragging a row *upward* silently did nothing; (b) the pointer-first collision strategy left `over` null for keyboard drags, so the KeyboardSensor a11y path moved nothing. Both fixed; collision detection is now pointer-aware and prefers the row over its container. Drop resolution was extracted from the component into `resolveDrop()` (`drag-model.ts`) so it is unit-testable. **Native drag still deferred** to device builds. |
 | P6 | Calendar range picker for trip dates | ✅ Done (2026-07-23) as Phase 2 step 8, bundled with **destination removal** (D24). Custom dependency-free `DateRangeField`/month-grid range calendar (`components/DateRangePicker.tsx`), replacing the raw YYYY-MM-DD inputs on both create + edit forms. |
+
+
+## Hotel coverage implementation — 2026-09-28
+
+The hotel-coverage vertical slice is built: dated stays, text proof, Bookings tab, night coverage and explicit no-stay overrides. Rules: [coverage_rules.md](engineering/coverage_rules.md). Phase 2 remains incomplete: automatic overnight transit, other booking types, costs and dashboard coverage are pending.
+
+
+## Fixed-date protection implemented — 2026-09-28
+
+Step 4 now extends the hotel's calendar-date protection to non-stay reservations via Fixed reservation in the item editor. Existing booked/confirmed items are protected, fixed rows cannot be dragged, and out-of-trip reservations remain discoverable. Rules: [coverage_rules.md](engineering/coverage_rules.md). Full transport/ticket data entry and arrival endpoints remain step 5.

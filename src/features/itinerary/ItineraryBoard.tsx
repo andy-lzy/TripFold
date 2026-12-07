@@ -1,3 +1,6 @@
+import { StayDaySummary } from '@/features/bookings/StayDaySummary';
+import { hasFixedSchedule } from '@/features/bookings/fixed-reservation';
+import { FixedReservations } from '@/features/bookings/FixedReservations';
 import { View } from 'react-native';
 
 import { DayCard } from '@/features/itinerary/DayCard';
@@ -20,22 +23,26 @@ export function ItineraryBoard({
     <View style={{ gap: spacing.sm }}>
       <DayCard
         day={null}
-        items={items.filter((it) => it.day_id === null)}
+        items={items.filter((it) => !hasFixedSchedule(it) && it.day_id === null)}
         onAddItem={onAddItem}
         onEditItem={onEditItem}
         onDeleteItem={onDeleteItem}
         onReorder={onReorder}
       />
+      <FixedReservations items={items} days={days} onOpen={onEditItem} />
       {days.map((d) => (
-        <DayCard
-          key={d.id}
-          day={d}
-          items={items.filter((it) => it.day_id === d.id)}
-          onAddItem={onAddItem}
-          onEditItem={onEditItem}
-          onDeleteItem={onDeleteItem}
-          onReorder={onReorder}
-        />
+        <View key={d.id}>
+          <DayCard
+            day={d}
+            items={items.filter((it) => !hasFixedSchedule(it) && it.day_id === d.id)}
+            onAddItem={onAddItem}
+            onEditItem={onEditItem}
+            onDeleteItem={onDeleteItem}
+            onReorder={onReorder}
+          />
+          <FixedReservations items={items} days={days} date={d.date} onOpen={onEditItem} />
+          <StayDaySummary date={d.date} items={items} onOpen={onEditItem} />
+        </View>
       ))}
     </View>
   );

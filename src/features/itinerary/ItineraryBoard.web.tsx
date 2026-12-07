@@ -1,3 +1,6 @@
+import { StayDaySummary } from '@/features/bookings/StayDaySummary';
+import { hasFixedSchedule } from '@/features/bookings/fixed-reservation';
+import { FixedReservations } from '@/features/bookings/FixedReservations';
 import {
   DndContext,
   DragOverlay,
@@ -80,7 +83,7 @@ export function ItineraryBoard({
     // unit-tested without a browser; this handler only adapts dnd-kit's event.
     const resolved = resolveDrop({
       days,
-      items,
+      items: items.filter((it) => !hasFixedSchedule(it)),
       activeId: active.id as string,
       overId: (over?.id as string | undefined) ?? null,
       overIndex: (over?.data.current?.sortable?.index as number | undefined) ?? null,
@@ -100,22 +103,26 @@ export function ItineraryBoard({
       <View style={{ gap: spacing.sm }}>
         <WebDayCard
           day={null}
-          items={items.filter((it) => it.day_id === null)}
+          items={items.filter((it) => !hasFixedSchedule(it) && it.day_id === null)}
           dragging={!!activeItem}
           onAddItem={onAddItem}
           onEditItem={onEditItem}
           onDeleteItem={onDeleteItem}
         />
+        <FixedReservations items={items} days={days} onOpen={onEditItem} />
         {days.map((d) => (
-          <WebDayCard
-            key={d.id}
-            day={d}
-            items={items.filter((it) => it.day_id === d.id)}
-            dragging={!!activeItem}
-            onAddItem={onAddItem}
-            onEditItem={onEditItem}
-            onDeleteItem={onDeleteItem}
-          />
+          <View key={d.id}>
+            <WebDayCard
+              day={d}
+              items={items.filter((it) => !hasFixedSchedule(it) && it.day_id === d.id)}
+              dragging={!!activeItem}
+              onAddItem={onAddItem}
+              onEditItem={onEditItem}
+              onDeleteItem={onDeleteItem}
+            />
+            <FixedReservations items={items} days={days} date={d.date} onOpen={onEditItem} />
+            <StayDaySummary date={d.date} items={items} onOpen={onEditItem} />
+          </View>
         ))}
       </View>
 

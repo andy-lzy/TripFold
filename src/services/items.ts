@@ -18,6 +18,7 @@ export type ItemType =
   | 'note';
 
 export type Bucket = 'morning' | 'afternoon' | 'evening';
+export type BookingState = 'n/a' | 'needed' | 'optional' | 'skipped' | 'booked' | 'confirmed';
 
 export type Item = {
   id: string;
@@ -30,10 +31,29 @@ export type Item = {
   start_time: string | null; // 'HH:MM:SS'
   order_key: string;
   created_at: string;
+  reservation_date: string | null;
+  booking_state: BookingState;
+  stay_check_in: string | null;
+  stay_check_out: string | null;
+  location_text: string | null;
+  booking: { provider?: string; confirmation?: string; [key: string]: unknown } | null;
 };
 
 const COLUMNS =
-  'id,trip_id,day_id,type,title,description,time_bucket,start_time,order_key,created_at';
+  'id,trip_id,day_id,type,title,description,time_bucket,start_time,order_key,created_at,reservation_date,booking_state,stay_check_in,stay_check_out,location_text,booking';
+
+export type StayInput = Pick<Item, 'title' | 'description' | 'booking_state' | 'stay_check_in' | 'stay_check_out' | 'location_text' | 'booking'>;
+
+export async function saveStay(tripId: string, input: StayInput, item?: Item): Promise<Item> {
+  // Calendar dates, not day_id, determine the stay's placement in the itinerary.
+  if (item) return updateItem(item.id, { ...input, type: 'lodging' });
+  const { data, error } = await supabase.from('itinerary_items').insert({
+    ...input, trip_id: tripId, type: 'lodging', day_id: null,
+    order_key: generateKeyBetween(null, null),
+  }).select(COLUMNS).single();
+  if (error) throw error;
+  return data as Item;
+}
 
 export async function listItems(tripId: string): Promise<Item[]> {
   const { data, error } = await supabase
@@ -104,7 +124,7 @@ export async function createItem(input: {
 export async function updateItem(
   id: string,
   patch: Partial<
-    Pick<Item, 'title' | 'type' | 'description' | 'time_bucket' | 'start_time' | 'day_id' | 'order_key'>
+    Pick<Item, 'title' | 'type' | 'description' | 'time_bucket' | 'start_time' | 'day_id' | 'order_key' | 'reservation_date' | keyof StayInput>
   >,
 ): Promise<Item> {
   const { data, error } = await supabase

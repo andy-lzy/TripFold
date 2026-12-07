@@ -1,3 +1,4 @@
+import { hasFixedSchedule } from '@/features/bookings/fixed-reservation';
 /**
  * Shared, dependency-free helpers for the drag board. A "container" is one
  * droppable list: the Ideas bucket, an unbucketed day, or one part-of-day group
@@ -104,15 +105,15 @@ export function resolveDrop(args: {
   if (!overId) return null;
 
   const item = items.find((i) => i.id === activeId);
-  if (!item) return null;
+  if (!item || hasFixedSchedule(item)) return null;
 
   // Mirrors the board's own group construction exactly: Ideas is a single
   // unbucketed list (includeEmpty false), while each day keeps its empty
   // buckets so they can still receive a drop.
   const groups: Group[] = [
-    ...buildDayGroups(null, items.filter((it) => it.day_id === null), false),
+    ...buildDayGroups(null, items.filter((it) => !hasFixedSchedule(it) && it.day_id === null), false),
     ...days.flatMap((d) =>
-      buildDayGroups(d.id, items.filter((it) => it.day_id === d.id), true),
+      buildDayGroups(d.id, items.filter((it) => !hasFixedSchedule(it) && it.day_id === d.id), true),
     ),
   ];
 

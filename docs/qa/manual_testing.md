@@ -70,3 +70,13 @@ Legend: ☐ not yet checked · ✅ works · ⚠️ issue (note it)
 - Trip detail has no Map/Bookings tabs yet (later phases)
 - Item delete has no undo yet
 - Reorder / move-between-days / Ideas bucket land in steps 5–6
+
+
+## Hotel coverage implementation — 2026-09-28
+
+On phone, open Bookings, fill a gap, choose check-in/out, enter provider/code/address, mark booked, and save. Check When/Where/Proof details and itinerary check-in/checkout summaries. Toggle no-stay-needed and remove it; delete/Undo a stay. Move/shorten trip dates and verify the booking keeps its dates with a warning. Native keyboard/calendar feel still needs device testing.
+
+
+## Fixed reservations (2026-09-28)
+
+Mark a flight/train/timed activity as Fixed reservation, select its date, and record its local time. Move or shorten the trip: verify the reservation stays on its date and remains visible if outside the trip. On web/native, verify it has no drag/arrow controls. Edit the date explicitly and confirm the new placement. Flexible items should still reorder normally. Native device verification remains outstanding.

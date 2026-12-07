@@ -15,7 +15,8 @@ A mobile-first trip planning & tracking app (Expo React Native + Supabase). Not 
 
 ## Status
 
-**Phases 0–1 complete, polished and verified; Phase 2 (booking coverage) designed, next to build** (2026-08-25). Phase 0 (auth, trip CRUD, magazine shelf) and Phase 1 (itinerary core: typed items, part-of-day buckets, Ideas bucket, reorder, web drag-and-drop) are built. Phase 2 design is settled in `docs/decisions.md` (D22–D27); its step 8 — calendar range picker + `destination` removal — already shipped. Web drag-and-drop is now covered by an automated suite (see below), which caught and fixed two real defects in it.
+**TripFold is in Phase 2, booking coverage.** The app supports email-link sign-in, trip creation and editing, and day-by-day planning with time buckets, Ideas, and web drag-and-drop. Bookings shows covered and missing nights, records stay details and no-stay overrides, and preserves fixed reservation dates when trip dates change. Full transport and ticket booking forms are next. See the [roadmap](docs/roadmap.md) and the [implemented booking rules](docs/engineering/coverage_rules.md).
+
 Previous incarnation (email-first booking aggregator) archived at `../TripFold-old`.
 
 ## Development
@@ -26,6 +27,8 @@ npx expo start --web --port 8090   # web target, against the hosted Supabase pro
 ```
 
 Requires a `.env` with `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_KEY` (see `.env.example`).
+
+Before running this version against a Supabase project, apply the migrations through `20260928000003_fixed_reservations.sql`. The trip screen reads the new booking fields and stay overrides.
 
 ### Tests
 

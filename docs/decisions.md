@@ -52,4 +52,23 @@ _Map product review — decided 2026-09-26. Planned behavior, not implemented fe
 
 Evidence reviewed: [Wanderlog's map features](https://wanderlog.com/travel-maps) document maps, travel times, and route optimization; these are parity features. In a [recent timed-entry discussion](https://www.reddit.com/r/wanderlog/comments/1wnft60/will_wanderlog_optimize_my_stops_around_timed/), the GoWanderlog account says its optimizer does not account for assigned place times. This is a reported limitation, not an independently tested comparison or evidence of market-wide uniqueness. Validate the proposed distinction with real trips.
 
-Open questions (not yet decided): app naming ("TripFold" vs alternatives); fuzzy-dates UX depth; **explicit table GRANTs in a migration** — the migrations contain none and the hosted project only works because it predates Supabase turning off auto-exposure of new `public` tables; a fresh project fails with "permission denied for table ...". Local e2e is unblocked via `supabase/seed.sql` (local-only), but the `auto_expose_new_tables` compat flag is removed 2026-10-30, so a grants migration is needed before then (a production schema change — D19 one-way door). Deferred-by-design choices live in product_design §6 "Swappable" table with their decide-at phases.
+_Permissions baseline — 2026-09-28:_
+
+| # | Decision | Why | Detail |
+|---|---|---|---|
+| D33 | **Explicit grants in migrations, never seeds.** Named TripFold tables/functions receive required authenticated/service access; client membership writes and anonymous direct access are denied. Existing RLS remains unchanged. Future objects declare their own grants. | Fresh setups must not depend on automatic platform grants or local seed behavior. Resolves the previously recorded grants migration gap. | `supabase/migrations/20260928000001_explicit_api_grants.sql`; `supabase/tests/api_permissions.sql`; applied/verified locally, hosted deployment separate |
+
+Open questions (not yet decided): app naming ("TripFold" vs alternatives); fuzzy-dates UX depth. Deferred-by-design choices live in product_design §6 "Swappable" table with their decide-at phases.
+
+## 2026-09-28 — Hotel coverage
+
+| # | Decision | Rationale | Implementation |
+|---|---|---|---|
+| D34 | Ship hotel coverage as the first Phase 2 vertical slice: explicit calendar check-in/out, recorded text proof, shared Itinerary/Bookings stay details, and persisted no-stay night overrides. Reservations keep dates when the trip changes; overlapping and out-of-range stays prompt review. | Makes missing-night detection useful now without inferring booking dates from movable day rows. Automatic transit coverage and the remaining booking types follow later. | `engineering/coverage_rules.md`; local migration `20260928000002_stay_coverage.sql`. |
+
+
+## 2026-09-28 — Fixed reservation scheduling
+
+| # | Decision | Rationale | Implementation |
+|---|---|---|---|
+| D35 | Independent calendar dates for fixed non-stay reservations; explicit editor changes, no drag/reorder of fixed schedules. Existing booked/confirmed items are protected automatically. | Moving itinerary days must not silently change a reservation's recorded date or local time. Missing/out-of-range reservations stay discoverable. | `reservation_date`; migration `20260928000003_fixed_reservations.sql`; shared fixed-schedule guard. Full transport endpoints follow in step 5. |

@@ -1,4 +1,7 @@
-import { useEffect, useState } from 'react';
+import { DateRangeField } from '@/components/DateRangePicker';
+import { isFixedReservation } from '@/features/bookings/fixed-reservation';
+import { validDate } from '@/features/bookings/stay-coverage';
+import { useState } from 'react';
 import {
   Dimensions,
   Modal,
@@ -28,59 +31,67 @@ type Props = {
     time_bucket: Bucket | null;
     start_time: string | null;
     day_id: string | null;
-  }) => void;
+    reservation_date: string | null;
+  }) => Promise<void>;
   onDelete: (item: Item) => void;
 };
 
 const TIME_RE = /^([01]?\d|2[0-3]):[0-5]\d$/;
 
 /** Bottom sheet to edit an item's title, type, and notes (or delete it). */
-export function ItemEditSheet({ item, days, onClose, onSave, onDelete }: Props) {
-  const [title, setTitle] = useState('');
-  const [type, setType] = useState<ItemType>('place');
-  const [notes, setNotes] = useState('');
-  const [bucket, setBucket] = useState<Bucket | null>(null);
-  const [time, setTime] = useState('');
-  const [dayId, setDayId] = useState<string | null>(null);
-  const [timeError, setTimeError] = useState(false);
+export function ItemEditSheet(props: Props) {
+  return props.item ? <ItemEditor key={props.item.id} {...props} item={props.item} /> : null;
+}
 
-  useEffect(() => {
-    if (item) {
-      setTitle(item.title);
-      setType(item.type);
-      setNotes(item.description ?? '');
-      setBucket(item.time_bucket);
-      setTime(formatTime(item.start_time) ?? '');
-      setDayId(item.day_id);
-      setTimeError(false);
-    }
-  }, [item]);
+/** Each opening/item gets a fresh draft; background refetches preserve edits. */
+function ItemEditor({ item, days, onClose, onSave, onDelete }: Omit<Props, 'item'> & { item: Item }) {
+  const [title, setTitle] = useState(item.title);
+  const [type, setType] = useState<ItemType>(item.type);
+  const [notes, setNotes] = useState(item.description ?? '');
+  const [bucket, setBucket] = useState<Bucket | null>(item.time_bucket);
+  const [time, setTime] = useState(formatTime(item.start_time) ?? '');
+  const [dayId, setDayId] = useState<string | null>(item.day_id);
+  const [fixed, setFixed] = useState(isFixedReservation(item));
+  const [reservationDate, setReservationDate] = useState(item.reservation_date ?? days.find(d => d.id === item.day_id)?.date ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const close = () => { if (!pending) onClose(); };
+  const [timeError, setTimeError] = useState(false);
 
   // A valid exact time dictates the part-of-day bucket (and chronological slot,
   // computed on save). The manual picker just previews that while a time is set.
   const timedValid = TIME_RE.test(time.trim());
   const effectiveBucket = timedValid ? bucketForTime(time.trim()) : bucket;
 
-  const save = () => {
+  const save = async () => {
+    if (pending) return;
+    setError(null);
+    if (fixed && !validDate(reservationDate)) return setError("Choose a reservation date.");
+    if (fixed && type === 'lodging') return setError("Remove fixed reservation before changing to a stay; use stay check-in/out dates.");
     if (!title.trim()) return;
     const t = time.trim();
     if (t && !TIME_RE.test(t)) {
       setTimeError(true);
       return;
     }
-    onSave({
+    setPending(true);
+    try { await onSave({
       title: title.trim(),
       type,
       description: notes.trim() || null,
       time_bucket: effectiveBucket,
       start_time: t || null,
-      day_id: dayId,
+      day_id: fixed ? null : dayId,
+      reservation_date: fixed ? reservationDate : null,
     });
+    onClose();
+    } catch { setError('Could not save. Your changes are still here; try again.'); }
+    finally { setPending(false); }
   };
 
   return (
-    <Modal visible={!!item} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
+    <Modal visible transparent animationType="fade" onRequestClose={close}>
+      <Pressable style={styles.backdrop} onPress={close}>
         <Pressable style={styles.sheet} onPress={() => {}}>
           <View style={styles.grab} />
           <ScrollView
@@ -94,6 +105,7 @@ export function ItemEditSheet({ item, days, onClose, onSave, onDelete }: Props) 
             <Text style={styles.label}>TITLE</Text>
             <TextInput
               style={styles.input}
+              editable={!pending}
               value={title}
               onChangeText={setTitle}
               placeholder="What is it?"
@@ -115,6 +127,7 @@ export function ItemEditSheet({ item, days, onClose, onSave, onDelete }: Props) 
             <Text style={styles.label}>EXACT TIME (OPTIONAL)</Text>
             <TextInput
               style={[styles.input, styles.timeInput, timeError && styles.inputError]}
+              editable={!pending}
               value={time}
               onChangeText={(v) => {
                 setTime(v);
@@ -126,6 +139,14 @@ export function ItemEditSheet({ item, days, onClose, onSave, onDelete }: Props) 
             />
             {timeError ? <Text style={styles.errorText}>Use 24-hour HH:MM (e.g. 14:05)</Text> : null}
 
+            {type !== 'lodging' && <>
+              <Pressable accessibilityRole="checkbox" accessibilityLabel="Fixed reservation" accessibilityState={{ checked: fixed }} disabled={pending || item.booking_state === 'booked' || item.booking_state === 'confirmed'} onPress={() => setFixed(!fixed)} style={styles.dayChip}>
+                <Text style={styles.hintText}>{fixed ? '✓ ' : ''}Fixed reservation</Text>
+              </Pressable>
+              <Text style={styles.hintText}>Keep its calendar date and local time when the trip changes. Edit these details only after checking your reservation.</Text>
+              {fixed && <DateRangeField accessibilityLabel="Reservation date" singleDate start={reservationDate || null} end={reservationDate || null} onChange={(date) => setReservationDate(date ?? '')} />}
+            </>}
+            {!fixed && <>
             <Text style={styles.label}>DAY</Text>
             <View style={styles.dayRow}>
               <Pressable
@@ -154,9 +175,11 @@ export function ItemEditSheet({ item, days, onClose, onSave, onDelete }: Props) 
               })}
             </View>
 
+            </>}
             <Text style={styles.label}>NOTES</Text>
             <TextInput
               style={[styles.input, styles.notes]}
+              editable={!pending}
               value={notes}
               onChangeText={setNotes}
               placeholder="Anything to remember…"
@@ -164,16 +187,17 @@ export function ItemEditSheet({ item, days, onClose, onSave, onDelete }: Props) 
               multiline
             />
 
+              {error && <Text accessibilityRole="alert" style={styles.errorText}>{error}</Text>}
               <View style={styles.actions}>
-                <Pressable onPress={() => item && onDelete(item)} hitSlop={8}>
+                <Pressable disabled={pending} onPress={() => item && onDelete(item)} hitSlop={8}>
                   <Text style={styles.delete}>Delete</Text>
                 </Pressable>
                 <View style={styles.rightActions}>
-                  <Pressable onPress={onClose} hitSlop={8}>
+                  <Pressable onPress={close} hitSlop={8}>
                     <Text style={styles.cancel}>Cancel</Text>
                   </Pressable>
-                  <Pressable onPress={save} style={styles.saveBtn} hitSlop={8}>
-                    <Text style={styles.saveText}>Save</Text>
+                  <Pressable disabled={pending} onPress={save} style={styles.saveBtn} hitSlop={8}>
+                    <Text style={styles.saveText}>{pending ? 'Saving…' : 'Save'}</Text>
                   </Pressable>
                 </View>
               </View>

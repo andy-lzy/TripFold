@@ -7,7 +7,7 @@ The registry of every design file: what it's for, and when to update it. If a fi
 | File | Purpose | Update when… |
 |---|---|---|
 | [`INDEX.md`](INDEX.md) | This registry | Any doc is added/removed/renamed |
-| [`decisions.md`](decisions.md) | Dated log of every product/design decision + rationale (through D32; map revision 2026-09-26) | A decision is made or reversed — one row, never edit history |
+| [`decisions.md`](decisions.md) | Dated log of every product/design decision + rationale (through D35; fixed reservations 2026-09-28) | A decision is made or reversed — one row, never edit history |
 | [`roadmap.md`](roadmap.md) | **Canonical** phase plan: MVP scope (Phases 0–4), v1.1, deferrals, non-goals | Scope changes — this file wins over any phase info elsewhere |
 | [`product/positioning.md`](product/positioning.md) | Thesis ("where your trip plan lives"), differentiators, sharing tiers, non-goals, market calibration | Positioning shifts or a new competitor matters |
 | [`product/pain_points.md`](product/pain_points.md) | Evidence: pain map across planning/booking/following, ChatGPT-image analysis, Wanderlog deep-dive | New research or competitive findings |
@@ -19,6 +19,7 @@ The registry of every design file: what it's for, and when to update it. If a fi
 | [`../CLAUDE.md`](../CLAUDE.md) | Working context for Claude Code sessions (doc map, conventions, current phase) | Phase transitions or convention changes |
 | [`qa/manual_testing.md`](qa/manual_testing.md) | Human-testing checklist — mobile, real input, feel | A feature lands that a person must judge |
 | [`qa/automated_testing.md`](qa/automated_testing.md) | What the test suites cover, how to run them, and what is still uncovered | Tests are added, or coverage gaps close |
+| [`engineering/coverage_rules.md`](engineering/coverage_rules.md) | Implemented stay-night derivation, fixed reservation dates, overrides and access rules | Coverage behavior changes |
 
 ## Planned files (created when their phase starts — add rows here as they land)
 
@@ -27,7 +28,6 @@ The registry of every design file: what it's for, and when to update it. If a fi
 | `engineering/architecture.md` | Phase 0 | Concrete app structure: Expo Router layout, Supabase config, env/secrets, edge functions |
 | `engineering/design_tokens.md` (or `src/theme/`) | Phase 0 | Tokens from ui_design §2 encoded for React Native |
 | `engineering/import_pipeline.md` | Phase 3 | LLM import: JSON schema, prompts, multimodal handling, preview/leftovers contract |
-| `engineering/coverage_rules.md` | Phase 2 | Exact derivation rules: night coverage, chapter transitions, overrides |
 
 ## House rules
 

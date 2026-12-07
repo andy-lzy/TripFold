@@ -29,8 +29,8 @@ Each test mints its own throwaway user and seeds through the API, so tests never
 - Unit: `src/providers/account-cache.test.ts` (5 tests) covers sign-out/re-entry, direct account switching, same-user refresh preservation, cancellation of an in-flight query, isolation from late mutation rollback, and account-scoped keys.
 - Browser: `e2e/account-switch.spec.ts` switches identities through a second tab while the original app stays mounted, delays the new account's trip list, verifies the previous trip is absent during loading, then checks cross-tab sign-out. It uses real local Supabase accounts; reloading the original page would hide the regression.
 
-**Unit — `src/features/itinerary/drag-model.test.ts` (18 tests)**
-Container id round-tripping, bucket group building, and every branch of `resolveDrop()`: order-key placement between neighbours, index maths, no-op and null paths, cross-day/Ideas moves, and all four D21 exact-time cases.
+**Unit — `src/features/itinerary/drag-model.test.ts` (23 tests)**
+Container id round-tripping, bucket group building, and `resolveDrop()`: order-key placement between neighbours, index maths, no-op and null paths, cross-day/Ideas moves, D21 exact-time cases, and protection for fixed reservations.
 
 **E2E — `e2e/drag.spec.ts` (14 tests)** — P5 web drag-and-drop
 - *Placement*: upward reorder, downward reorder inserting between two neighbours, cross-day, idea → day, day → Ideas
@@ -46,14 +46,35 @@ Assertions read the database back rather than trusting the DOM, because an optim
 Ranked by value, not effort:
 
 1. **Regression tests for the 2026-08-23 fixes** — items relocating to Ideas after a date change (the cache-invalidation bug), and the date range picker. Both were verified by hand only.
-2. **P2 undo-toast delete** — the deferred-delete grace window, restore-in-place, and the flush on unmount.
+2. **P2 undo-toast delete** — expiry of the deferred-delete grace window and the flush on unmount. The item editor test covers Undo.
 3. **P4 time-based auto-placement** on save, and its interaction with D21.
-4. **Item edit sheet**, the 8 item types, and the bucket picker.
+4. **Item editing across all eight item types** and the bucket picker.
 5. **Trip CRUD and shelf grouping** — Now / Upcoming / Past / undated.
 6. **Auth flow** (magic link) and **mobile viewport**.
 
 Out of reach for this stack: native iOS/Android (including native drag, still deferred to device builds) and anything MapLibre.
 
-## Known gap in the migrations
+## Database permissions and lint baseline (2026-09-28)
 
-`supabase/migrations/` contains no `GRANT` statements — the hosted project works only because it was created while Supabase still auto-exposed new `public` tables. A database built from the migrations alone is unreachable by the app (`permission denied for table …`), so `supabase/seed.sql` re-adds the grants **locally only**. See the open question in [`../decisions.md`](../decisions.md); the fix is to capture production's real grants into a migration with `npx supabase db diff --linked -f capture_grants`.
+Required grants now live in `supabase/migrations/20260928000001_explicit_api_grants.sql`; `seed.sql` is optional sample-data scaffolding only. Existing hosted environments need the migration deployed separately. New tables/functions must explicitly declare grants in their own migrations.
+
+`supabase/tests/api_permissions.sql` checks authenticated/service privileges, denied anonymous access, owner CRUD and RPCs, viewer read-only access, and outsider isolation under RLS. Fixtures run in a transaction and roll back. Run against the local TripFold stack after applying migrations:
+
+```powershell
+npx supabase migration up --local
+Get-Content supabase/tests/api_permissions.sql -Raw | docker exec -i supabase_db_TripFold psql -U postgres -d postgres -v ON_ERROR_STOP=1
+```
+
+The initial verification also stripped public-schema API grants inside a transaction, reapplied the new migration, and ran these assertions before rollback. This verifies that existing seed grants are unnecessary; it does not validate hosted deployment or replace a full fresh-stack test.
+
+`e2e/item-edit.spec.ts` checks that cancel/reopen discards a draft, saving persists it, and the delete toast still supports Undo. The editor initializes a draft per opening instead of synchronizing input state through an effect. Toast animation has stable state and cleanup; web color-scheme hydration uses server/client snapshots. Lint rules remain enabled.
+
+
+## Hotel coverage implementation — 2026-09-28
+
+Stay coverage adds 6 pure cases and 2 browser flows: nine-night gaps, exclusive checkout, overlaps, status vs proof, exemptions, calendar boundaries, date preservation after trip changes, persisted details, and failed-save draft retention. SQL regression: `supabase/tests/stay_coverage.sql` covers date constraints and override viewer/outsider access.
+
+
+## Fixed-reservation checks (2026-09-28)
+
+Five drag-model cases reject moves for fixed flights, transport, activities, car rentals, and booked items without recorded dates. `e2e/fixed-reservations.spec.ts` exercises fixing an existing flight, trip movement, explicit calendar editing, failed-save draft retention, and persisted local time. `supabase/tests/fixed_reservations.sql` checks that trimming a trip deletes the day assignment but preserves reservation date/time, and rejects infinite dates.

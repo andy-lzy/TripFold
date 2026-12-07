@@ -55,31 +55,35 @@ type Props = {
   end: string | null;
   onChange: (start: string | null, end: string | null) => void;
   placeholder?: string;
+  nights?: boolean;
+  singleDate?: boolean;
+  accessibilityLabel?: string;
 };
 
-export function DateRangeField({ start, end, onChange, placeholder = 'Add dates' }: Props) {
+export function DateRangeField({ start, end, onChange, placeholder = 'Add dates', nights = false, singleDate = false, accessibilityLabel = 'Trip dates' }: Props) {
   const [open, setOpen] = useState(false);
 
   const label = start ? fmtRange(start, end) : null;
   // Inclusive day count, matching the trip hero (dayCount in trip-display.ts):
   // a single-day range is "1 DAY", not blank.
-  const days = start ? inclusiveDays(start, end ?? start) : null;
+  const days = start ? inclusiveDays(start, end ?? start) - (nights ? 1 : 0) : null;
 
   return (
     <>
-      <Pressable style={styles.field} onPress={() => setOpen(true)}>
+      <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={styles.field} onPress={() => setOpen(true)}>
         <Text style={[styles.fieldText, !label && styles.fieldPlaceholder]}>
           {label ?? placeholder}
         </Text>
-        {days ? (
+        {days && !singleDate ? (
           <Text style={styles.fieldMeta}>
-            {days} {days === 1 ? 'DAY' : 'DAYS'}
+            {days} {nights ? (days === 1 ? 'NIGHT' : 'NIGHTS') : (days === 1 ? 'DAY' : 'DAYS')}
           </Text>
         ) : null}
       </Pressable>
 
       <CalendarModal
         visible={open}
+        singleDate={singleDate}
         start={start}
         end={end}
         onClose={() => setOpen(false)}
@@ -94,12 +98,14 @@ export function DateRangeField({ start, end, onChange, placeholder = 'Add dates'
 
 function CalendarModal({
   visible,
+  singleDate,
   start,
   end,
   onClose,
   onConfirm,
 }: {
   visible: boolean;
+  singleDate: boolean;
   start: string | null;
   end: string | null;
   onClose: () => void;
@@ -141,6 +147,7 @@ function CalendarModal({
   }, [view]);
 
   const pick = (key: string) => {
+    if (singleDate) { setDraftStart(key); setDraftEnd(key); return; }
     if (!draftStart || (draftStart && draftEnd)) {
       setDraftStart(key);
       setDraftEnd(null);
@@ -193,7 +200,7 @@ function CalendarModal({
               const isToday = key === todayKey;
               const { d } = parseKey(key);
               return (
-                <Pressable key={i} style={styles.cell} onPress={() => pick(key)}>
+                <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Select ${key}`} style={styles.cell} onPress={() => pick(key)}>
                   <View
                     style={[
                       styles.dayInner,

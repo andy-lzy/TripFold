@@ -36,6 +36,7 @@ function item(over: Partial<Item> & { id: string; order_key: string }): Item {
     time_bucket: null,
     start_time: null,
     created_at: '2026-09-01T00:00:00Z',
+    reservation_date: null, booking_state: 'n/a', stay_check_in: null, stay_check_out: null, location_text: null, booking: null,
     ...over,
   };
 }
@@ -215,5 +216,17 @@ describe('resolveDrop — D21 exact-time rule', () => {
     });
     expect(res!.patch.day_id).toBe(DAY2);
     expect(res!.patch.start_time).toBe('14:00:00');
+  });
+});
+
+
+describe('fixed reservations', () => {
+  it.each(['flight', 'transport', 'activity', 'car_rental'] as const)('never drags a fixed %s across days or buckets', type => {
+    const fixed = item({ id: 'fixed', order_key: 'a0', type, reservation_date: '2026-09-12', start_time: '09:30:00' });
+    expect(resolveDrop({ days, items: [fixed], activeId: fixed.id, overId: containerId(DAY2, 'evening'), overIndex: null })).toBeNull();
+  });
+  it('protects booked items even when their date is missing', () => {
+    const fixed = item({ id: 'fixed', order_key: 'a0', booking_state: 'booked' });
+    expect(resolveDrop({ days, items: [fixed], activeId: fixed.id, overId: containerId(null, null), overIndex: null })).toBeNull();
   });
 });

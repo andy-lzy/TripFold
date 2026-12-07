@@ -21,6 +21,8 @@ export function createAccountCache() {
 }
 
 export const accountKeys = {
+  stayOverrides: (userId: string | undefined, id: string | undefined) =>
+    ['account', userId, 'stay-overrides', id] as const,
   trips: (userId: string | undefined) => ['account', userId, 'trips'] as const,
   trip: (userId: string | undefined, id: string | undefined) =>
     ['account', userId, 'trip', id] as const,
