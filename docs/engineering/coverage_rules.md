@@ -15,7 +15,7 @@ Stay coverage was implemented on 2026-09-28 as the first part of Phase 2. Ticket
 
 Migration `20260928000002_stay_coverage.sql` adds nullable paired stay dates with a database constraint (lodging only, finite dates, checkout after check-in) and the override table. Existing lodging is left undated rather than inventing booking dates. Owners/editors can write overrides, viewers can read, outsiders and anonymous users cannot access them. Trip deletion cascades overrides.
 
-Apply the migrations through `20260928000003_fixed_reservations.sql` before using the updated client. The linked TripFold project applied all three booking-related migrations on 2026-12-06. Existing trip, day, and item counts matched before and after migration, and a member could still read each existing trip and its itinerary.
+Apply the migrations through `20261206000003_transit_local_details.sql` before using the updated client. The linked TripFold project applied the stay and fixed-reservation release on 2026-12-06 and all three transit migrations on 2026-12-07. After each release, trip, day, and item counts matched and existing trip members could still read their itineraries.
 
 ## Verification
 

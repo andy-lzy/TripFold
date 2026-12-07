@@ -8,7 +8,7 @@ TripFold: mobile-first trip planning & tracking app. Positioning: **"where your 
 
 This is the v2 fresh start (2026-07). The old email-first codebase is archived at `C:\Projects\TripFold-old` — reference only (its email parsers get ported in Phase 8; everything else there, including its CLAUDE.md and multi-agent docs, is superseded).
 
-## Current state (2026-09-28)
+## Current state (2026-12-07)
 
 **Phases 0 and 1 complete, polished and verified. Phase 2 fully designed (D22–D27); its calendar picker and hotel-coverage slice are built; other booking types remain pending.** The app runs on web (Expo, `npx expo start --web --port 8090`) against the real Supabase project.
 - **Phase 0**: magic-link auth, trip CRUD, magazine shelf (covers, Now/Upcoming/Past), edit-trip-details with day regrow.
@@ -17,7 +17,7 @@ This is the v2 fresh start (2026-07). The old email-first codebase is archived a
 - **Phase 2 step 8 shipped** (`fe48586`): calendar range picker (`components/DateRangePicker.tsx`) replacing the raw date inputs, and `destination` removed from the UI (D24 — column kept, no migration). Verified on web; fixed along the way: items vanishing from the board after a date change (`save.onSuccess` did not invalidate `['items', id]`, so a regrow that relocates items to Ideas was invisible until reload), a cross-year same-month range label bug, and a blank day count on single-day ranges.
 - **P5 now verified** (2026-08-25) by an automated suite, which caught two real defects: `closestCorners` resolved every drop to the enclosing day container (so dragging a row *upward* silently did nothing), and a pointer-first collision strategy left `over` null for keyboard drags. Both fixed; drop resolution now lives in a pure, unit-tested `resolveDrop()` in `drag-model.ts`.
 
-**Phase 2 hotel slice and fixed-date protection implemented (2026-09-28):** The Bookings tab shows stay coverage and missing nights, records text proof and no-stay overrides, and flags overlapping or out-of-trip stays. Fixed non-stay reservations have explicitly editable calendar dates and stay visible if they fall outside the trip. The associated migrations were applied to the linked TripFold project on 2026-12-06. See `docs/engineering/coverage_rules.md`. Next: full transport/ticket forms and departure/arrival details. Automatic overnight-transit coverage, booking costs, and imported proof remain pending.
+**Phase 2 stay and transit coverage:** Bookings shows stay gaps, records text proof and no-stay overrides, and flags overlapping or out-of-trip stays. Travelers can link flight and transport items to outbound and return legs, record endpoint schedules and confirmation codes, and see which booked overnight journeys cover a stay night. Reservation dates remain fixed when trip dates change. The linked TripFold project applied the transit migrations on 2026-12-07. See `docs/engineering/coverage_rules.md`. Ticket coverage, booking costs, and imported proof remain pending.
 
 ## Testing / dev notes
 
