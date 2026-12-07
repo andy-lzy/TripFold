@@ -64,3 +64,52 @@ test('failed save keeps the stay draft and does not claim coverage', async ({ si
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.getByText('0 of 1 nights covered')).toBeVisible();
 });
+
+test('booked overnight transit covers its trip night once the local schedule is complete', async ({ signedIn: page, seed, db }) => {
+  const { tripId } = await seed({ days: 3, items: [] });
+  const dated = await db.from('trips').update({ start_date: '2026-11-02', end_date: '2026-11-04' }).eq('id', tripId);
+  expect(dated.error).toBeNull();
+  const fixture = await db.from('itinerary_items').insert({
+    trip_id: tripId, type: 'flight', title: 'Red-eye to New York', transit_leg: 'outbound', order_key: 'a0',
+    booking_state: 'needed', reservation_date: '2026-11-02', start_time: '23:00', departure_timezone: 'America/Los_Angeles',
+    arrival_date: '2026-11-03', end_time: '07:15', booking: { confirmation: 'REDEYE42' },
+  }).select('id').single();
+  expect(fixture.error).toBeNull();
+  const openBookings = () => page.getByRole('tab', { name: 'Bookings' }).click();
+  const editFlight = () => page.getByRole('button', { name: 'Edit Red-eye to New York', exact: true }).click();
+  const overnightLink = page.getByRole('button', { name: 'Edit overnight transit Red-eye to New York for 2026-11-02', exact: true });
+  const save = () => page.getByText('Save', { exact: true }).click();
+
+  await page.goto(`/trip/${tripId}`);
+  await openBookings();
+  await expect(page.getByText('0 of 2 nights covered', { exact: true })).toBeVisible();
+  await editFlight();
+  await page.getByRole('checkbox', { name: 'Marked booked', exact: true }).check();
+  await save();
+  await expect(page.getByTestId('transit-outbound').getByText('Booked', { exact: true })).toBeVisible();
+  await expect(page.getByText('0 of 2 nights covered', { exact: true })).toBeVisible();
+
+  await editFlight();
+  await page.getByLabel('Arrival time zone', { exact: true }).fill('America/New_York');
+  await save();
+  await expect(page.getByText('1 of 2 nights covered', { exact: true })).toBeVisible();
+  await expect(overnightLink).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add stay for 2026-11-02', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add stay for 2026-11-03', exact: true })).toBeVisible();
+
+  await page.reload();
+  await openBookings();
+  await expect(page.getByText('1 of 2 nights covered', { exact: true })).toBeVisible();
+  await overnightLink.click();
+  await page.getByRole('checkbox', { name: 'Marked booked', exact: true }).uncheck();
+  await save();
+  await expect(page.getByText('0 of 2 nights covered', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add stay for 2026-11-02', exact: true })).toBeVisible();
+
+  const saved = await db.from('itinerary_items').select('booking_state,arrival_timezone,booking').eq('id', fixture.data!.id).single();
+  expect(saved.error).toBeNull();
+  expect(saved.data).toEqual({ booking_state: 'needed', arrival_timezone: 'America/New_York', booking: { confirmation: 'REDEYE42' } });
+  const overrides = await db.from('stay_night_overrides').select('night').eq('trip_id', tripId);
+  expect(overrides.error).toBeNull();
+  expect(overrides.data).toEqual([]);
+});

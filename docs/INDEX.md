@@ -7,7 +7,7 @@ The registry of every design file: what it's for, and when to update it. If a fi
 | File | Purpose | Update when… |
 |---|---|---|
 | [`INDEX.md`](INDEX.md) | This registry | Any doc is added/removed/renamed |
-| [`decisions.md`](decisions.md) | Dated log of every product/design decision + rationale (through D35; fixed reservations 2026-09-28) | A decision is made or reversed — one row, never edit history |
+| [`decisions.md`](decisions.md) | Dated log of every product/design decision + rationale (through D36; overnight transit 2026-12-07) | A decision is made or reversed — one row, never edit history |
 | [`roadmap.md`](roadmap.md) | **Canonical** phase plan: MVP scope (Phases 0–4), v1.1, deferrals, non-goals | Scope changes — this file wins over any phase info elsewhere |
 | [`product/positioning.md`](product/positioning.md) | Thesis ("where your trip plan lives"), differentiators, sharing tiers, non-goals, market calibration | Positioning shifts or a new competitor matters |
 | [`product/pain_points.md`](product/pain_points.md) | Evidence: pain map across planning/booking/following, ChatGPT-image analysis, Wanderlog deep-dive | New research or competitive findings |

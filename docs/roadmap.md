@@ -55,9 +55,17 @@ Small items surfaced while using the built itinerary. Decide/build alongside Pha
 
 ## Hotel coverage implementation — 2026-09-28
 
-The hotel-coverage vertical slice is built: dated stays, text proof, Bookings tab, night coverage and explicit no-stay overrides. Rules: [coverage_rules.md](engineering/coverage_rules.md). Phase 2 remains incomplete: automatic overnight transit, other booking types, costs and dashboard coverage are pending.
+The hotel-coverage vertical slice is built: dated stays, text proof, Bookings tab, night coverage and explicit no-stay overrides. Rules: [coverage_rules.md](engineering/coverage_rules.md). Other booking types, costs and overall dashboard coverage are pending.
 
 
 ## Fixed-date protection implemented — 2026-09-28
 
 Step 4 now extends the hotel's calendar-date protection to non-stay reservations via Fixed reservation in the item editor. Existing booked/confirmed items are protected, fixed rows cannot be dragged, and out-of-trip reservations remain discoverable. Rules: [coverage_rules.md](engineering/coverage_rules.md). Full transport/ticket data entry and arrival endpoints remain step 5.
+
+## Transit review started — 2026-12-06
+
+Dated trips show outbound and return review rows in Bookings, with independent, reversible dismissals. Travelers can link existing flights and transport, mark them booked, and record both endpoints' local schedules, locations, and confirmation codes. [Coverage rules](engineering/coverage_rules.md#outbound-and-return-review-d23)
+
+## Overnight transit coverage — 2026-12-07
+
+Booked overnight transport with a complete local schedule can now cover a matching trip night. Bookings shows the item behind the coverage. Ticket coverage is still pending. [Overnight rules](engineering/coverage_rules.md#overnight-transit-coverage)

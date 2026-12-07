@@ -6,6 +6,7 @@
 import { generateKeyBetween } from 'fractional-indexing';
 
 import { supabase } from '@/services/supabase';
+import type { TransitLeg } from '@/services/trips';
 
 export type ItemType =
   | 'place'
@@ -32,17 +33,24 @@ export type Item = {
   order_key: string;
   created_at: string;
   reservation_date: string | null;
+  transit_leg: TransitLeg | null;
   booking_state: BookingState;
   stay_check_in: string | null;
   stay_check_out: string | null;
   location_text: string | null;
+  end_location_text: string | null;
+  end_time: string | null; // 'HH:MM:SS', local to the arrival point
+  arrival_date: string | null;
+  departure_timezone: string | null;
+  arrival_timezone: string | null;
   booking: { provider?: string; confirmation?: string; [key: string]: unknown } | null;
 };
 
 const COLUMNS =
-  'id,trip_id,day_id,type,title,description,time_bucket,start_time,order_key,created_at,reservation_date,booking_state,stay_check_in,stay_check_out,location_text,booking';
+  'id,trip_id,day_id,type,title,description,time_bucket,start_time,order_key,created_at,reservation_date,transit_leg,booking_state,stay_check_in,stay_check_out,location_text,end_location_text,end_time,arrival_date,departure_timezone,arrival_timezone,booking';
 
 export type StayInput = Pick<Item, 'title' | 'description' | 'booking_state' | 'stay_check_in' | 'stay_check_out' | 'location_text' | 'booking'>;
+export type TransitDetails = Pick<Item, 'location_text' | 'end_location_text' | 'end_time' | 'arrival_date' | 'departure_timezone' | 'arrival_timezone'>;
 
 export async function saveStay(tripId: string, input: StayInput, item?: Item): Promise<Item> {
   // Calendar dates, not day_id, determine the stay's placement in the itinerary.
@@ -124,17 +132,43 @@ export async function createItem(input: {
 export async function updateItem(
   id: string,
   patch: Partial<
-    Pick<Item, 'title' | 'type' | 'description' | 'time_bucket' | 'start_time' | 'day_id' | 'order_key' | 'reservation_date' | keyof StayInput>
+    Pick<Item, 'title' | 'type' | 'description' | 'time_bucket' | 'start_time' | 'day_id' | 'order_key' | 'reservation_date' | keyof StayInput | keyof TransitDetails>
   >,
+  confirmation?: string | null,
 ): Promise<Item> {
-  const { data, error } = await supabase
-    .from('itinerary_items')
-    .update(patch)
-    .eq('id', id)
-    .select(COLUMNS)
-    .single();
+  let changes = patch.type && patch.type !== 'flight' && patch.type !== 'transport'
+    ? { ...patch, transit_leg: null }
+    : patch;
+  let previousBooking: Item['booking'] | undefined;
+  if (confirmation !== undefined) {
+    const current = await supabase.from('itinerary_items').select('booking').eq('id', id).single();
+    if (current.error) throw current.error;
+    previousBooking = current.data.booking;
+    const booking = { ...previousBooking };
+    if (confirmation === null) delete booking.confirmation;
+    else booking.confirmation = confirmation;
+    changes = { ...changes, booking: Object.keys(booking).length ? booking : null };
+  }
+  let update = supabase.from('itinerary_items').update(changes).eq('id', id);
+  // Merge proof into the current JSON and keep the form save atomic if it changes again.
+  if (previousBooking === null) update = update.is('booking', null);
+  else if (previousBooking !== undefined) update = update.eq('booking', JSON.stringify(previousBooking));
+  const { data, error } = await update.select(COLUMNS).single();
   if (error) throw error;
   return data as Item;
+}
+
+export async function setItemTransitLeg(item: Pick<Item, 'id' | 'trip_id' | 'transit_leg'>, leg: TransitLeg | null): Promise<void> {
+  const update = supabase.from('itinerary_items')
+    .update({ transit_leg: leg })
+    .eq('id', item.id)
+    .eq('trip_id', item.trip_id)
+    .in('type', ['flight', 'transport']);
+  const matching = item.transit_leg === null
+    ? update.is('transit_leg', null)
+    : update.eq('transit_leg', item.transit_leg);
+  const { error } = await matching.select('id').single();
+  if (error) throw error;
 }
 
 /** Reorder by exchanging two items' order keys (adjacent swap). */

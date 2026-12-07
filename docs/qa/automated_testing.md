@@ -78,3 +78,13 @@ Stay coverage adds 6 pure cases and 2 browser flows: nine-night gaps, exclusive 
 ## Fixed-reservation checks (2026-09-28)
 
 Five drag-model cases reject moves for fixed flights, transport, activities, car rentals, and booked items without recorded dates. `e2e/fixed-reservations.spec.ts` exercises fixing an existing flight, trip movement, explicit calendar editing, failed-save draft retention, and persisted local time. `supabase/tests/fixed_reservations.sql` checks that trimming a trip deletes the day assignment but preserves reservation date/time, and rejects infinite dates.
+
+## Transit review checks (2026-12-06)
+
+Unit tests cover date ranges, explicit links, and coverage across multiple segments. `e2e/transit-coverage.spec.ts` verifies independent dismissals, restoration, and rejected saves. It also links an existing flight, marks it booked, and verifies that the return still needs review and the original item survives a trip-date change and unlinking.
+
+`e2e/transit-details.spec.ts` saves flight endpoints, local schedules across two time zones, and a confirmation code through Bookings. It edits trip dates through settings, reopens the booking after a reload, and reads the saved row. A narrow-viewport transport case covers invalid time zones, retry after a rejected save, and the difference between recording a code and marking the booking complete.
+
+## Overnight transit coverage checks (2026-12-07)
+
+The stay coverage unit tests cover booked cross-zone travel, overlap with stays, and gaps left by incomplete, short, or ambiguous schedules. `e2e/stay-coverage.spec.ts` marks a red-eye booked, completes the arrival time zone, verifies only the matching night after reload, and checks that withdrawing the booking reopens the gap without creating any no-stay overrides.

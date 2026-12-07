@@ -10,11 +10,15 @@ export type Trip = {
   destination: string | null;
   start_date: string | null; // 'YYYY-MM-DD'
   end_date: string | null;
+  outbound_not_needed?: boolean;
+  return_not_needed?: boolean;
   cover_url: string | null;
   created_by: string;
   created_at: string;
   updated_at: string;
 };
+
+export type TransitLeg = 'outbound' | 'return';
 
 export type NewTrip = {
   name: string;
@@ -51,7 +55,10 @@ export async function getTrip(id: string): Promise<Trip | null> {
   return data;
 }
 
-export async function updateTrip(id: string, patch: Partial<NewTrip>): Promise<Trip> {
+export async function updateTrip(
+  id: string,
+  patch: Partial<NewTrip & Pick<Trip, 'outbound_not_needed' | 'return_not_needed'>>,
+): Promise<Trip> {
   const { data, error } = await supabase
     .from('trips')
     .update(patch)

@@ -1,6 +1,11 @@
 import { DateRangeField } from '@/components/DateRangePicker';
-import { isFixedReservation } from '@/features/bookings/fixed-reservation';
+import { isBookedState } from '@/features/bookings/booking-status';
 import { validDate } from '@/features/bookings/stay-coverage';
+import { isTransitType } from '@/features/bookings/transit-coverage';
+import {
+  changedTransitDetails, LOCAL_TIME_PATTERN, normalizeTransitDetails, transitDetailsError, type TransitDetailsDraft,
+} from '@/features/bookings/transit-details';
+import { TransitDetailsFields } from '@/features/bookings/TransitDetailsFields';
 import { useState } from 'react';
 import {
   Dimensions,
@@ -14,29 +19,22 @@ import {
 } from 'react-native';
 
 import type { TripDay } from '@/services/days';
-import { bucketForTime, type Bucket, type Item, type ItemType } from '@/services/items';
+import { bucketForTime, type Bucket, type Item, type ItemType, type TransitDetails } from '@/services/items';
 import { TypePicker } from '@/features/itinerary/TypePicker';
 import { BucketPicker } from '@/features/itinerary/BucketPicker';
 import { formatTime } from '@/features/itinerary/item-display';
 import { fonts, palette, radii, spacing } from '@/theme/tokens';
 
+export type ItemEditPatch = Pick<Item, 'title' | 'type' | 'description' | 'time_bucket' | 'start_time' | 'day_id' | 'reservation_date'>
+  & Partial<Pick<Item, 'booking_state'> & TransitDetails>;
+
 type Props = {
   item: Item | null;
   days: TripDay[];
   onClose: () => void;
-  onSave: (patch: {
-    title: string;
-    type: ItemType;
-    description: string | null;
-    time_bucket: Bucket | null;
-    start_time: string | null;
-    day_id: string | null;
-    reservation_date: string | null;
-  }) => Promise<void>;
+  onSave: (patch: ItemEditPatch, confirmation?: string | null) => Promise<void>;
   onDelete: (item: Item) => void;
 };
-
-const TIME_RE = /^([01]?\d|2[0-3]):[0-5]\d$/;
 
 /** Bottom sheet to edit an item's title, type, and notes (or delete it). */
 export function ItemEditSheet(props: Props) {
@@ -51,29 +49,48 @@ function ItemEditor({ item, days, onClose, onSave, onDelete }: Omit<Props, 'item
   const [bucket, setBucket] = useState<Bucket | null>(item.time_bucket);
   const [time, setTime] = useState(formatTime(item.start_time) ?? '');
   const [dayId, setDayId] = useState<string | null>(item.day_id);
-  const [fixed, setFixed] = useState(isFixedReservation(item));
+  const originallyBooked = isBookedState(item.booking_state);
+  const [markedBooked, setMarkedBooked] = useState(originallyBooked);
+  const [fixedByChoice, setFixedByChoice] = useState(!!item.reservation_date);
   const [reservationDate, setReservationDate] = useState(item.reservation_date ?? days.find(d => d.id === item.day_id)?.date ?? '');
+  const [detailsDraft, setDetailsDraft] = useState<TransitDetailsDraft>({
+    location_text: item.location_text ?? '',
+    end_location_text: item.end_location_text ?? '',
+    end_time: formatTime(item.end_time) ?? '',
+    arrival_date: item.arrival_date ?? '',
+    departure_timezone: item.departure_timezone ?? '',
+    arrival_timezone: item.arrival_timezone ?? '',
+    confirmation: item.booking?.confirmation ?? '',
+  });
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const close = () => { if (!pending) onClose(); };
   const [timeError, setTimeError] = useState(false);
+  const transit = isTransitType(type);
+  const booked = transit ? markedBooked : originallyBooked;
+  const fixed = fixedByChoice || booked;
 
   // A valid exact time dictates the part-of-day bucket (and chronological slot,
   // computed on save). The manual picker just previews that while a time is set.
-  const timedValid = TIME_RE.test(time.trim());
+  const timedValid = LOCAL_TIME_PATTERN.test(time.trim());
   const effectiveBucket = timedValid ? bucketForTime(time.trim()) : bucket;
 
   const save = async () => {
     if (pending) return;
     setError(null);
-    if (fixed && !validDate(reservationDate)) return setError("Choose a reservation date.");
+    if (fixed && !validDate(reservationDate)) return setError(transit ? 'Choose a departure date.' : 'Choose a reservation date.');
     if (fixed && type === 'lodging') return setError("Remove fixed reservation before changing to a stay; use stay check-in/out dates.");
     if (!title.trim()) return;
     const t = time.trim();
-    if (t && !TIME_RE.test(t)) {
+    if (t && !LOCAL_TIME_PATTERN.test(t)) {
       setTimeError(true);
       return;
     }
+    const details = transit ? normalizeTransitDetails(detailsDraft) : undefined;
+    const detailsError = details && transitDetailsError(details);
+    if (detailsError) return setError(detailsError);
+    const code = detailsDraft.confirmation.trim();
+    const confirmation = transit && code !== (item.booking?.confirmation ?? '').trim() ? code || null : undefined;
     setPending(true);
     try { await onSave({
       title: title.trim(),
@@ -83,7 +100,9 @@ function ItemEditor({ item, days, onClose, onSave, onDelete }: Omit<Props, 'item
       start_time: t || null,
       day_id: fixed ? null : dayId,
       reservation_date: fixed ? reservationDate : null,
-    });
+      ...(details && changedTransitDetails(details, item)),
+      ...(transit && booked !== originallyBooked ? { booking_state: booked ? 'booked' : 'needed' } : {}),
+    }, confirmation);
     onClose();
     } catch { setError('Could not save. Your changes are still here; try again.'); }
     finally { setPending(false); }
@@ -124,8 +143,9 @@ function ItemEditor({ item, days, onClose, onSave, onDelete }: Omit<Props, 'item
               <Text style={styles.hintText}>Set by the exact time below</Text>
             ) : null}
 
-            <Text style={styles.label}>EXACT TIME (OPTIONAL)</Text>
+            <Text style={styles.label}>{transit ? 'DEPARTURE LOCAL TIME (OPTIONAL)' : 'EXACT TIME (OPTIONAL)'}</Text>
             <TextInput
+              accessibilityLabel={transit ? 'Departure local time' : undefined}
               style={[styles.input, styles.timeInput, timeError && styles.inputError]}
               editable={!pending}
               value={time}
@@ -135,16 +155,36 @@ function ItemEditor({ item, days, onClose, onSave, onDelete }: Omit<Props, 'item
               }}
               placeholder="09:30"
               placeholderTextColor={palette.muted}
-              inputMode="numeric"
+              inputMode={transit ? 'text' : 'numeric'}
             />
             {timeError ? <Text style={styles.errorText}>Use 24-hour HH:MM (e.g. 14:05)</Text> : null}
 
+            {transit && (
+              <Pressable accessibilityRole="checkbox" accessibilityLabel="Marked booked" aria-checked={booked} disabled={pending} onPress={() => setMarkedBooked(!booked)} style={styles.dayChip}>
+                <Text style={styles.hintText}>{booked ? '✓ ' : ''}Marked booked</Text>
+              </Pressable>
+            )}
             {type !== 'lodging' && <>
-              <Pressable accessibilityRole="checkbox" accessibilityLabel="Fixed reservation" accessibilityState={{ checked: fixed }} disabled={pending || item.booking_state === 'booked' || item.booking_state === 'confirmed'} onPress={() => setFixed(!fixed)} style={styles.dayChip}>
+              <Pressable accessibilityRole="checkbox" accessibilityLabel="Fixed reservation" aria-checked={fixed} disabled={pending || booked} onPress={() => setFixedByChoice(!fixedByChoice)} style={styles.dayChip}>
                 <Text style={styles.hintText}>{fixed ? '✓ ' : ''}Fixed reservation</Text>
               </Pressable>
               <Text style={styles.hintText}>Keep its calendar date and local time when the trip changes. Edit these details only after checking your reservation.</Text>
-              {fixed && <DateRangeField accessibilityLabel="Reservation date" singleDate start={reservationDate || null} end={reservationDate || null} onChange={(date) => setReservationDate(date ?? '')} />}
+              {(fixed || transit) && <>
+                {transit && <Text style={styles.label}>DEPARTURE DATE</Text>}
+                <DateRangeField
+                  accessibilityLabel={transit ? 'Departure date' : 'Reservation date'}
+                  placeholder={transit ? 'Add departure date' : undefined}
+                  disabled={pending}
+                  singleDate
+                  start={fixed ? reservationDate || null : null}
+                  end={fixed ? reservationDate || null : null}
+                  referenceDate={validDate(reservationDate) ? reservationDate : null}
+                  onChange={(date) => {
+                    setReservationDate(date ?? '');
+                    if (transit) setFixedByChoice(!!date);
+                  }}
+                />
+              </>}
             </>}
             {!fixed && <>
             <Text style={styles.label}>DAY</Text>
@@ -176,6 +216,14 @@ function ItemEditor({ item, days, onClose, onSave, onDelete }: Omit<Props, 'item
             </View>
 
             </>}
+            {transit && (
+              <TransitDetailsFields
+                draft={detailsDraft}
+                departureDate={validDate(reservationDate) ? reservationDate : null}
+                pending={pending}
+                onChange={(field, value) => setDetailsDraft((draft) => ({ ...draft, [field]: value }))}
+              />
+            )}
             <Text style={styles.label}>NOTES</Text>
             <TextInput
               style={[styles.input, styles.notes]}

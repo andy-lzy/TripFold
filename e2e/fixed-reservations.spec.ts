@@ -17,7 +17,7 @@ test('fixed flight survives trip changes; explicit date edits persist and failed
   await expect(fixed).toContainText('Outside scheduled trip dates');
   await expect(fixed).toContainText('2026-10-01');
   await fixed.click();
-  await page.getByRole('button', { name: 'Reservation date' }).click();
+  await page.getByRole('button', { name: 'Departure date' }).click();
   await page.getByRole('button', { name: 'Select 2026-10-02', exact: true }).click();
   await page.getByText('Done', { exact: true }).click();
   await page.route('**/rest/v1/itinerary_items*', async route => {
@@ -26,7 +26,7 @@ test('fixed flight survives trip changes; explicit date edits persist and failed
   });
   await page.getByText('Save', { exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Could not save');
-  await expect(page.getByRole('button', { name: 'Reservation date' })).toContainText('Oct 2');
+  await expect(page.getByRole('button', { name: 'Departure date' })).toContainText('Oct 2');
   await page.unroute('**/rest/v1/itinerary_items*');
   await page.getByText('Save', { exact: true }).click();
   await expect(fixed).toContainText('2026-10-02');

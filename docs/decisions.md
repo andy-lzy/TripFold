@@ -72,3 +72,9 @@ Open questions (not yet decided): app naming ("TripFold" vs alternatives); fuzzy
 | # | Decision | Rationale | Implementation |
 |---|---|---|---|
 | D35 | Independent calendar dates for fixed non-stay reservations; explicit editor changes, no drag/reorder of fixed schedules. Existing booked/confirmed items are protected automatically. | Moving itinerary days must not silently change a reservation's recorded date or local time. Missing/out-of-range reservations stay discoverable. | `reservation_date`; migration `20260928000003_fixed_reservations.sql`; shared fixed-schedule guard. Full transport endpoints follow in step 5. |
+
+## 2026-12-07 — Overnight transit
+
+| # | Decision | Rationale | Implementation |
+|---|---|---|---|
+| D36 | Count booked transit toward a trip night when its recorded interval spans 02:00–05:00 the following morning in the arrival time zone. Use the trip's existing no-stay override for other arrangements. | Keeps a brief midnight crossing from hiding a real lodging need, and lets Bookings explain which reservation covers a night. | [Overnight coverage rules](engineering/coverage_rules.md#overnight-transit-coverage) |

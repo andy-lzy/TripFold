@@ -10,10 +10,11 @@ import type { StayRequest } from './StaySheet';
 type Props = {
   trip: Trip; items: Item[]; overrides: StayOverride[];
   onOpen: (request: StayRequest) => void;
+  onEditTransit: (item: Item) => void;
   onOverride: (night: string, reason: string | null) => Promise<void>;
 };
 
-export function StayBookings({ trip, items, overrides, onOpen, onOverride }: Props) {
+export function StayBookings({ trip, items, overrides, onOpen, onEditTransit, onOverride }: Props) {
   const coverage = stayCoverage(trip.start_date, trip.end_date, items, overrides);
   const stays = items.filter((i) => i.type === 'lodging');
   const [expanded, setExpanded] = useState(false);
@@ -34,14 +35,21 @@ export function StayBookings({ trip, items, overrides, onOpen, onOverride }: Pro
     {!coverage ? <Text style={s.body}>Add trip dates to see your night coverage. You can record stays now.</Text> : coverage.nights.length === 0 ? <Text style={s.body}>No overnight stay needed for this day trip.</Text> : <>
       <Text accessibilityRole="header" style={s.total}>{coverage.covered} of {needs} nights covered</Text>
       {coverage.exempt > 0 && <Text style={s.muted}>{coverage.exempt} {coverage.exempt === 1 ? 'night needs' : 'nights need'} no stay</Text>}
-      <Text style={s.muted}>Covered means marked booked. Checkout day is not a night.</Text>
+      <Text style={s.muted}>A booked stay or qualifying overnight transit can cover a night.</Text>
       {coverage.nights.length <= 14 ? <View style={s.bar}>
         {coverage.nights.map((n) => <View key={n.date} accessibilityLabel={`${n.date}: ${n.status}`} style={[s.segment, { backgroundColor: n.status === 'covered' ? palette.confirmed : n.status === 'exempt' ? palette.line : palette.actionSoft, borderStyle: n.status === 'gap' ? 'dashed' : 'solid' }]}><Text style={s.segmentText}>{n.status === 'covered' ? '✓' : n.status === 'exempt' ? '–' : '!'}</Text></View>)}
       </View> : <Text style={s.body}>{coverage.gaps.length} nights still need attention</Text>}
       {coverage.gaps.length === 0 && <Text style={s.success}>Every trip night is accounted for.</Text>}
-      {(expanded ? coverage.nights : coverage.nights.filter((n) => n.status !== 'covered' || n.stays.length > 1 || n.override)).map((n) => <View key={n.date} style={[s.night, n.status === 'gap' && s.gap]}>
+      {(expanded ? coverage.nights : coverage.nights.filter((n) => n.status !== 'covered' || n.stays.length > 1 || n.transit.length || n.override)).map((n) => <View key={n.date} style={[s.night, n.status === 'gap' && s.gap]}>
         <Text style={s.date}>Night of {n.date}</Text>
-        <Text style={s.body}>{n.status === 'gap' ? 'No booked stay recorded' : n.status === 'exempt' ? n.override!.reason : n.stays.map((stay) => stay.title).join(' · ')}</Text>
+        {n.status === 'gap' && <Text style={s.body}>No booked stay recorded</Text>}
+        {n.status === 'exempt' && <Text style={s.body}>{n.override?.reason}</Text>}
+        {n.stays.length > 0 && <Text style={s.body}>{n.stays.map((stay) => stay.title).join(' · ')}</Text>}
+        {n.transit.map((item) => (
+          <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Edit overnight transit ${item.title} for ${n.date}`} onPress={() => onEditTransit(item)} style={s.tap}>
+            <Text style={s.link}>Covered by overnight transit · {item.title}</Text>
+          </Pressable>
+        ))}
         {n.stays.length > 1 && <Text style={s.attention}>Overlapping stays — check whether both are intended.</Text>}
         {n.status === 'gap' && <View style={s.actions}>
           <Pressable accessibilityRole="button" accessibilityLabel={`Add stay for ${n.date}`} onPress={() => onOpen({ date: n.date })} style={s.tap}><Text style={s.link}>Add stay</Text></Pressable>

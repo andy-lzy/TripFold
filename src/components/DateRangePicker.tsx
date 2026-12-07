@@ -58,9 +58,11 @@ type Props = {
   nights?: boolean;
   singleDate?: boolean;
   accessibilityLabel?: string;
+  referenceDate?: string | null;
+  disabled?: boolean;
 };
 
-export function DateRangeField({ start, end, onChange, placeholder = 'Add dates', nights = false, singleDate = false, accessibilityLabel = 'Trip dates' }: Props) {
+export function DateRangeField({ start, end, onChange, placeholder = 'Add dates', nights = false, singleDate = false, accessibilityLabel = 'Trip dates', referenceDate = null, disabled = false }: Props) {
   const [open, setOpen] = useState(false);
 
   const label = start ? fmtRange(start, end) : null;
@@ -70,7 +72,7 @@ export function DateRangeField({ start, end, onChange, placeholder = 'Add dates'
 
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={styles.field} onPress={() => setOpen(true)}>
+      <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} disabled={disabled} style={styles.field} onPress={() => setOpen(true)}>
         <Text style={[styles.fieldText, !label && styles.fieldPlaceholder]}>
           {label ?? placeholder}
         </Text>
@@ -86,6 +88,7 @@ export function DateRangeField({ start, end, onChange, placeholder = 'Add dates'
         singleDate={singleDate}
         start={start}
         end={end}
+        referenceDate={referenceDate}
         onClose={() => setOpen(false)}
         onConfirm={(s, e) => {
           onChange(s, e);
@@ -101,6 +104,7 @@ function CalendarModal({
   singleDate,
   start,
   end,
+  referenceDate,
   onClose,
   onConfirm,
 }: {
@@ -108,13 +112,15 @@ function CalendarModal({
   singleDate: boolean;
   start: string | null;
   end: string | null;
+  referenceDate: string | null;
   onClose: () => void;
   onConfirm: (start: string | null, end: string | null) => void;
 }) {
   // Draft selection, committed on Done; backdrop/Cancel discards.
   const [draftStart, setDraftStart] = useState<string | null>(start);
   const [draftEnd, setDraftEnd] = useState<string | null>(end);
-  const initial = start ? parseKey(start) : null;
+  const focusDate = start ?? referenceDate;
+  const initial = focusDate ? parseKey(focusDate) : null;
   const now = new Date();
   const [view, setView] = useState({
     y: initial?.y ?? now.getFullYear(),
@@ -129,8 +135,7 @@ function CalendarModal({
     if (visible) {
       setDraftStart(start);
       setDraftEnd(end);
-      const i = start ? parseKey(start) : null;
-      setView({ y: i?.y ?? now.getFullYear(), m: i?.m ?? now.getMonth() });
+      setView({ y: initial?.y ?? now.getFullYear(), m: initial?.m ?? now.getMonth() });
     }
   }
 
@@ -167,16 +172,16 @@ function CalendarModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.card} onPress={() => {}}>
+      <Pressable style={styles.backdrop} onPress={onClose} aria-hidden={!visible} disabled={!visible}>
+        <Pressable style={styles.card} onPress={() => {}} disabled={!visible}>
           <View style={styles.navRow}>
-            <Pressable onPress={() => shiftMonth(-1)} hitSlop={10} style={styles.navBtn}>
+            <Pressable onPress={() => shiftMonth(-1)} hitSlop={10} style={styles.navBtn} disabled={!visible}>
               <Text style={styles.navText}>‹</Text>
             </Pressable>
             <Text style={styles.monthLabel}>
               {MONTHS_LONG[view.m]} {view.y}
             </Text>
-            <Pressable onPress={() => shiftMonth(1)} hitSlop={10} style={styles.navBtn}>
+            <Pressable onPress={() => shiftMonth(1)} hitSlop={10} style={styles.navBtn} disabled={!visible}>
               <Text style={styles.navText}>›</Text>
             </Pressable>
           </View>
@@ -200,7 +205,7 @@ function CalendarModal({
               const isToday = key === todayKey;
               const { d } = parseKey(key);
               return (
-                <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Select ${key}`} style={styles.cell} onPress={() => pick(key)}>
+                <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Select ${key}`} style={styles.cell} onPress={() => pick(key)} disabled={!visible}>
                   <View
                     style={[
                       styles.dayInner,
@@ -230,17 +235,19 @@ function CalendarModal({
                 setDraftEnd(null);
               }}
               hitSlop={8}
+              disabled={!visible}
             >
               <Text style={styles.clear}>Clear</Text>
             </Pressable>
             <View style={styles.rightActions}>
-              <Pressable onPress={onClose} hitSlop={8}>
+              <Pressable onPress={onClose} hitSlop={8} disabled={!visible}>
                 <Text style={styles.cancel}>Cancel</Text>
               </Pressable>
               <Pressable
                 onPress={() => onConfirm(draftStart, draftStart ? draftEnd : null)}
                 style={styles.doneBtn}
                 hitSlop={8}
+                disabled={!visible}
               >
                 <Text style={styles.doneText}>Done</Text>
               </Pressable>

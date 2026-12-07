@@ -1,5 +1,6 @@
 import { StayBookings } from '@/features/bookings/StayBookings';
 import { StaySheet, type StayRequest } from '@/features/bookings/StaySheet';
+import { TransitBookings } from '@/features/bookings/TransitBookings';
 import { listStayOverrides, setStayOverride } from '@/services/stay-overrides';
 import { accountKeys } from '@/providers/account-cache';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -21,7 +22,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { DateRangeField } from '@/components/DateRangePicker';
 import { Toast } from '@/components/Toast';
 import { useAuth } from '@/providers/auth-provider';
-import { deleteTrip, getTrip, updateTrip } from '@/services/trips';
+import { deleteTrip, getTrip, updateTrip, type TransitLeg } from '@/services/trips';
 import { listDays } from '@/services/days';
 import {
   appendOrderKey,
@@ -29,6 +30,7 @@ import {
   deleteItem,
   listItems,
   saveStay,
+  setItemTransitLeg,
   placeByTime,
   swapItemOrder,
   updateItem,
@@ -37,7 +39,7 @@ import {
   type ItemType,
 } from '@/services/items';
 import { ItineraryBoard } from '@/features/itinerary/ItineraryBoard';
-import { ItemEditSheet } from '@/features/itinerary/ItemEditSheet';
+import { ItemEditSheet, type ItemEditPatch } from '@/features/itinerary/ItemEditSheet';
 import type { ItemMovePatch } from '@/features/itinerary/drag-model';
 import { coverGradient, dayCount, formatDateRange } from '@/features/trips/trip-display';
 import { fonts, palette, radii, spacing } from '@/theme/tokens';
@@ -113,17 +115,9 @@ export default function TripDetailScreen() {
   const editItem = useMutation({
     mutationFn: (input: {
       id: string;
-      patch: {
-        title: string;
-        type: ItemType;
-        description: string | null;
-        time_bucket: Bucket | null;
-        start_time: string | null;
-        day_id: string | null;
-        reservation_date: string | null;
-        order_key?: string;
-      };
-    }) => updateItem(input.id, input.patch),
+      patch: ItemEditPatch & { order_key?: string };
+      confirmation?: string | null;
+    }) => updateItem(input.id, input.patch, input.confirmation),
     onSuccess: () => qc.invalidateQueries({ queryKey: accountKeys.items(session?.user.id, id) }),
   });
 
@@ -258,6 +252,27 @@ export default function TripDetailScreen() {
     },
   });
 
+  const changeTransit = useMutation({
+    mutationFn: async (change: { leg: TransitLeg; notNeeded: boolean } | { item: Item; leg: TransitLeg | null }) => {
+      if ('item' in change) {
+        await setItemTransitLeg(change.item, change.leg);
+      } else {
+        const column = change.leg === 'outbound' ? 'outbound_not_needed' : 'return_not_needed';
+        await updateTrip(id!, { [column]: change.notNeeded });
+      }
+    },
+    onSettled: async (_data, _error, change) => {
+      if ('item' in change) {
+        await qc.invalidateQueries({ queryKey: accountKeys.items(session?.user.id, id) });
+        return;
+      }
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: accountKeys.trip(session?.user.id, id) }),
+        qc.invalidateQueries({ queryKey: accountKeys.trips(session?.user.id) }),
+      ]);
+    },
+  });
+
   const openEditor = () => {
     if (!trip.data) return;
     setName(trip.data.name);
@@ -339,10 +354,22 @@ export default function TripDetailScreen() {
         ) : itemsQuery.isError || (tab === 'itinerary' ? daysQuery.isError : overridesQuery.isError) ? (
           <Pressable accessibilityRole="button" onPress={() => { itemsQuery.refetch(); daysQuery.refetch(); overridesQuery.refetch(); }}><Text style={styles.formError}>Could not load your plans. Tap to retry.</Text></Pressable>
         ) : tab === 'bookings' ? (
-          <StayBookings trip={t} items={itemsQuery.data ?? []} overrides={overridesQuery.data ?? []} onOpen={setStayRequest} onOverride={async (date, reason) => {
-            await setStayOverride(id!, date, reason);
-            await qc.invalidateQueries({ queryKey: accountKeys.stayOverrides(session?.user.id, id) });
-          }} />
+          <>
+            <StayBookings trip={t} items={itemsQuery.data ?? []} overrides={overridesQuery.data ?? []} onOpen={setStayRequest} onEditTransit={setEditingItem} onOverride={async (date, reason) => {
+              await setStayOverride(id!, date, reason);
+              await qc.invalidateQueries({ queryKey: accountKeys.stayOverrides(session?.user.id, id) });
+            }} />
+            <TransitBookings
+              trip={t}
+              items={itemsQuery.data ?? []}
+              onChange={(leg, notNeeded) => changeTransit.mutate({ leg, notNeeded })}
+              onLink={(item, leg) => changeTransit.mutateAsync({ item, leg })}
+              onEdit={setEditingItem}
+              onOpenItinerary={() => setTab('itinerary')}
+              saving={changeTransit.isPending}
+              failed={changeTransit.isError}
+            />
+          </>
         ) : (
           <ItineraryBoard
             days={daysQuery.data ?? []}
@@ -424,7 +451,7 @@ export default function TripDetailScreen() {
         item={editingItem}
         days={daysQuery.data ?? []}
         onClose={() => setEditingItem(null)}
-        onSave={async (patch) => {
+        onSave={async (patch, confirmation) => {
           if (editingItem) {
             const items = itemsQuery.data ?? [];
             let next: typeof patch & { order_key?: string } = patch;
@@ -444,7 +471,7 @@ export default function TripDetailScreen() {
                 order_key: appendOrderKey(items.filter((it) => it.day_id === patch.day_id)),
               };
             }
-            await editItem.mutateAsync({ id: editingItem.id, patch: next });
+            await editItem.mutateAsync({ id: editingItem.id, patch: next, confirmation });
           }
         }}
         onDelete={(item) => {
