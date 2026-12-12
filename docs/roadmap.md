@@ -1,6 +1,6 @@
 # TripFold — Roadmap
 
-**Status**: Canonical phase plan. Map scope revised 2026-09-26 (D29–D32). Phases 0–1 are built; the map additions below are planned, not shipped.
+**Status as of 2026-12-11.** Phases 0–1 are built. Phase 2 has manual booking coverage, cost tracking, and shared booking details (D25). Phase 3 includes local date-heading import, an optional model-backed preview with activity ticket suggestions, and screenshot transcription for existing trips. Map scope follows D29–D32.
 **MVP test**: *one person can plan a real trip, track their bookings, and use it mid-trip — and it feels great.* Anything not serving that loop waits.
 
 ## Design rules baked in from Phase 0
@@ -55,12 +55,12 @@ Small items surfaced while using the built itinerary. Decide/build alongside Pha
 
 ## Hotel coverage implementation — 2026-09-28
 
-The hotel-coverage vertical slice is built: dated stays, text proof, Bookings tab, night coverage and explicit no-stay overrides. Rules: [coverage_rules.md](engineering/coverage_rules.md). Other booking types, costs and overall dashboard coverage are pending.
+The hotel-coverage vertical slice introduced dated stays, text proof, the Bookings tab, night coverage, and explicit no-stay overrides. [Coverage rules](engineering/coverage_rules.md)
 
 
 ## Fixed-date protection implemented — 2026-09-28
 
-Step 4 now extends the hotel's calendar-date protection to non-stay reservations via Fixed reservation in the item editor. Existing booked/confirmed items are protected, fixed rows cannot be dragged, and out-of-trip reservations remain discoverable. Rules: [coverage_rules.md](engineering/coverage_rules.md). Full transport/ticket data entry and arrival endpoints remain step 5.
+Step 4 extended calendar-date protection to non-stay reservations via Fixed reservation in the item editor. Existing booked/confirmed items are protected, and out-of-trip reservations remain discoverable. [Fixed reservation rules](engineering/coverage_rules.md#fixed-reservations-beyond-stays-2026-09-28)
 
 ## Transit review started — 2026-12-06
 
@@ -68,4 +68,44 @@ Dated trips show outbound and return review rows in Bookings, with independent, 
 
 ## Overnight transit coverage — 2026-12-07
 
-Booked overnight transport with a complete local schedule can now cover a matching trip night. Bookings shows the item behind the coverage. Ticket coverage is still pending. [Overnight rules](engineering/coverage_rules.md#overnight-transit-coverage)
+Booked overnight transport with a complete local schedule can now cover a matching trip night. Bookings shows the item behind the coverage. [Overnight rules](engineering/coverage_rules.md#overnight-transit-coverage)
+
+## Activity ticket coverage — 2026-12-07
+
+Travelers can mark existing activities as needing tickets or booked, record a venue and confirmation code, and see which ticketed activities still need attention in Bookings. [Ticket rules](engineering/coverage_rules.md#activity-ticket-coverage)
+
+## Optional car rentals — 2026-12-07
+
+Bookings tracks optional rentals and lets travelers skip or restore them. The itinerary shows the recorded pickup and drop-off dates separately, and both schedules survive trip-date changes. [Rental rules](engineering/coverage_rules.md#optional-car-rentals)
+
+## Recorded booking costs — 2026-12-07
+
+Booking editors record an optional amount and currency. Bookings totals recorded amounts by currency and category. [Cost rules](engineering/coverage_rules.md#recorded-booking-costs)
+
+## Booking review and release status — 2026-12-07
+
+The local review added endpoint order checks, independent display for a rental's drop-off, booking-state resets across booking kinds, and regression coverage for cost edits on existing reservations. Transit and overnight coverage are on `main`, and the linked Supabase project has the transit migrations. The activity ticket, rental, cost, and review changes are verified in the local worktree and pending release. [Implemented behavior](engineering/coverage_rules.md) · [Verification](qa/automated_testing.md#booking-review-regressions-2026-12-07)
+
+## Flight booking details (D25)
+
+The flight detail slice introduced a read-only view from Itinerary, linked Bookings rows, and overnight coverage. It shows the saved departure and arrival dates, local times, time zones, locations, booking status, and text confirmation. **Copy code** is available when a code is present, and **Edit flight** opens the editor on the same item. [Browser checks](qa/automated_testing.md#flight-detail-checks-2026-12-07)
+
+## Ground and water transport details (D25)
+
+Trains, buses, and ferries use the same read-only view from Itinerary, linked Bookings rows, and overnight coverage. **Edit transport** saves to the original itinerary item, and a confirmation code remains separate from the booking state. The local worktree includes this slice. [Browser checks](qa/automated_testing.md#transport-detail-view-checks-2026-12-07)
+
+## Activity ticket details (D25)
+
+Tracked activity tickets open the shared WHEN → WHERE → PROOF view from both trip tabs. A planned itinerary date is labeled separately from a fixed reservation date. The view offers confirmation-code copying and uses the existing activity editor. [Browser checks](qa/automated_testing.md#activity-ticket-detail-view-checks-2026-12-07)
+
+## Car rental details (D25)
+
+The Bookings card and either scheduled endpoint in Itinerary open the same rental detail. It shows pickup and drop-off local schedules and locations, the driver, status, and a copyable confirmation code. Skipped rentals can be opened after expanding the collapsed list and restored through the original editor. [Browser checks](qa/automated_testing.md#car-rental-detail-view-checks-2026-12-07)
+
+## Stay details (D25)
+
+The Bookings card and the itinerary's check-in, overnight, and checkout rows open the shared detail page. It shows the stored dates, address, status, booking provider, confirmation, cost, and notes. **Edit stay** opens the existing editor on the same lodging item. [Browser checks](qa/automated_testing.md#stay-detail-view-checks-2026-12-07)
+
+## Pasted-text preview and import
+
+Import into an existing trip from Itinerary. The local preview reads date headings, and the optional AI preview suggests dates for free-text activity lines and offers to save explicit activity ticket codes and prices. Unplaced text stays in Ideas and confirmation saves the reviewed entries. With the provider configured, travelers can also read one itinerary screenshot into the editable draft and use the same preview and confirmation. Other booking types and image proof remain Phase 3 work. Gmail import remains Phase 8. [Format and save contract](engineering/import_pipeline.md)

@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 
+import { bookingDetailsActionLabel } from '@/features/bookings/booking-details';
 import type { TripDay } from '@/services/days';
 import { appendOrderKey, type Bucket, type Item, type ItemType } from '@/services/items';
 import { formatDayDate } from '@/features/trips/trip-display';
@@ -43,7 +44,8 @@ function ItemRow({
   const time = formatTime(item.start_time);
   return (
     <View style={styles.item}>
-      <Pressable style={styles.itemBody} onPress={() => onEdit(item)}>
+      <Pressable style={styles.itemBody} onPress={() => onEdit(item)} accessibilityRole="button"
+        accessibilityLabel={bookingDetailsActionLabel(item)}>
         <View style={[styles.dot, { backgroundColor: typeHue(item.type) }]} />
         {time ? <Text style={styles.time}>{time}</Text> : null}
         <Text style={styles.itemTitle} numberOfLines={2}>

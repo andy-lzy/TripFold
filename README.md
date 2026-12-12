@@ -5,7 +5,7 @@
 
 A mobile-first trip planning & tracking app (Expo React Native + Supabase). Not an OTA, not an AI trip generator: we own **import → track → follow → share**.
 
-## What makes it different
+## Product direction
 
 - **Import-first**: paste a ChatGPT itinerary (text *or* image) and get a structured, editable, day-by-day plan in under two minutes.
 - **Booking coverage**: the plan itself declares which bookings should exist — uncovered hotel nights and unbooked legs show as visible gaps, not surprises at check-in.
@@ -15,7 +15,9 @@ A mobile-first trip planning & tracking app (Expo React Native + Supabase). Not 
 
 ## Status
 
-**TripFold is in Phase 2, booking coverage.** The app supports email-link sign-in, trip creation and editing, and day-by-day planning with time buckets, Ideas, and web drag-and-drop. Bookings shows stay coverage and lets travelers link flights and transport to outbound and return legs. Transit items store both local schedules, locations, and confirmation codes. Fixed reservation dates survive trip-date changes. See the [roadmap](docs/roadmap.md) and the [implemented booking rules](docs/engineering/coverage_rules.md).
+**TripFold has started Phase 3.** From an existing trip's Itinerary, **Import plan** previews pasted text under matching dates and shows which lines will go to Ideas. When the server-side provider is configured, **Read screenshot** adds image text to the editable draft, and **Preview with AI** suggests dates and activity ticket details. Confirm the reviewed entries and select any tickets you want to save as booked. [Import rules](docs/engineering/import_pipeline.md)
+
+The app also supports email-link sign-in, trip editing, day-by-day planning, and booking coverage. Stay, flight, transport, activity ticket, and car rental details open from either tab, and fixed dates survive trip-date changes. [Booking rules](docs/engineering/coverage_rules.md)
 
 Previous incarnation (email-first booking aggregator) archived at `../TripFold-old`.
 

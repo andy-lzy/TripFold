@@ -4,7 +4,8 @@ const stay = (patch: Partial<Item> = {}): Item => ({
   id: 's', trip_id: 't', type: 'lodging', title: 'Hotel', day_id: null, description: null, time_bucket: null,
   start_time: null, order_key: 'a0', created_at: '', reservation_date: null, transit_leg: null, booking_state: 'booked',
   stay_check_in: '2026-10-01', stay_check_out: '2026-10-09', location_text: null, end_location_text: null,
-  end_time: null, arrival_date: null, departure_timezone: null, arrival_timezone: null, booking: null, ...patch,
+  end_time: null, arrival_date: null, departure_timezone: null, arrival_timezone: null, booking: null,
+  cost_amount: null, cost_currency: null, ...patch,
 });
 
 const overnight = (patch: Partial<Item> = {}): Item => stay({

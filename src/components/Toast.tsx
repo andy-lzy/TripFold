@@ -30,6 +30,7 @@ export function Toast({ visible, message, actionLabel, onAction }: Props) {
 
   return (
     <Animated.View
+      aria-hidden={!visible}
       pointerEvents={visible ? 'box-none' : 'none'}
       style={[
         styles.wrap,
@@ -46,7 +47,7 @@ export function Toast({ visible, message, actionLabel, onAction }: Props) {
           {message}
         </Text>
         {actionLabel ? (
-          <Pressable onPress={onAction} hitSlop={10}>
+          <Pressable accessibilityRole="button" disabled={!visible} onPress={onAction} hitSlop={10}>
             <Text style={styles.action}>{actionLabel}</Text>
           </Pressable>
         ) : null}

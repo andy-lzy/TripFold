@@ -6,9 +6,14 @@ test('fixed flight survives trip changes; explicit date edits persist and failed
   await db.from('itinerary_items').update({ type: 'flight' }).eq('id', itemIds['Flight to Paris']);
   await page.goto(`/trip/${tripId}`);
   await page.getByText('Flight to Paris', { exact: true }).click();
+  const editFlight = page.getByRole('button', { name: 'Edit flight', exact: true });
+  const back = page.getByRole('button', { name: 'Back to trip', exact: true });
+  await editFlight.click();
   await page.getByRole('checkbox', { name: 'Fixed reservation' }).click();
   await page.getByText('Save', { exact: true }).click();
-  const fixed = page.getByRole('button', { name: 'Edit fixed reservation Flight to Paris' });
+  await expect(page.getByText('2026-10-01', { exact: true })).toBeVisible();
+  await back.click();
+  const fixed = page.getByRole('button', { name: 'View flight Flight to Paris', exact: true });
   await expect(fixed).toBeVisible();
   await expect(fixed).toContainText('2026-10-01');
   await expect(fixed).toContainText('09:30 local time');
@@ -17,6 +22,7 @@ test('fixed flight survives trip changes; explicit date edits persist and failed
   await expect(fixed).toContainText('Outside scheduled trip dates');
   await expect(fixed).toContainText('2026-10-01');
   await fixed.click();
+  await editFlight.click();
   await page.getByRole('button', { name: 'Departure date' }).click();
   await page.getByRole('button', { name: 'Select 2026-10-02', exact: true }).click();
   await page.getByText('Done', { exact: true }).click();
@@ -29,6 +35,8 @@ test('fixed flight survives trip changes; explicit date edits persist and failed
   await expect(page.getByRole('button', { name: 'Departure date' })).toContainText('Oct 2');
   await page.unroute('**/rest/v1/itinerary_items*');
   await page.getByText('Save', { exact: true }).click();
+  await expect(page.getByText('2026-10-02', { exact: true })).toBeVisible();
+  await back.click();
   await expect(fixed).toContainText('2026-10-02');
   const saved = await db.from('itinerary_items').select('reservation_date,start_time,day_id').eq('id', itemIds['Flight to Paris']).single();
   expect(saved.data).toEqual({ reservation_date: '2026-10-02', start_time: '09:30:00', day_id: null });

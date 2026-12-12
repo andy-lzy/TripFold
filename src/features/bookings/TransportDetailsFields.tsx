@@ -1,18 +1,22 @@
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { DateRangeField } from '@/components/DateRangePicker';
-import type { TransitDetailsDraft } from '@/features/bookings/transit-details';
+import type { TransportDetailsDraft } from '@/features/bookings/transport-details';
 import { fonts, palette, radii, spacing } from '@/theme/tokens';
 
 type Props = {
-  draft: TransitDetailsDraft;
-  onChange: (field: keyof TransitDetailsDraft, value: string) => void;
-  departureDate: string | null;
+  draft: TransportDetailsDraft;
+  onChange: (field: keyof TransportDetailsDraft, value: string) => void;
+  startDate: string | null;
   pending: boolean;
+  rental: boolean;
 };
 
-export function TransitDetailsFields({ draft, onChange, departureDate, pending }: Props) {
-  const field = (name: keyof TransitDetailsDraft, label: string, placeholder: string) => (
+export function TransportDetailsFields({ draft, onChange, startDate, pending, rental }: Props) {
+  const start = rental ? 'Pickup' : 'Departure';
+  const end = rental ? 'Drop-off' : 'Arrival';
+  const locationPlaceholder = rental ? 'Rental office or address' : 'Airport, station or stop';
+  const field = (name: keyof TransportDetailsDraft, label: string, placeholder: string) => (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
@@ -31,26 +35,27 @@ export function TransitDetailsFields({ draft, onChange, departureDate, pending }
 
   return (
     <View style={styles.section}>
-      {field('departure_timezone', 'Departure time zone', 'e.g. America/Chicago')}
+      {field('departure_timezone', `${start} time zone`, 'e.g. America/Chicago')}
       <View style={styles.field}>
-        <Text style={styles.label}>Arrival date</Text>
+        <Text style={styles.label}>{end} date</Text>
         <DateRangeField
           singleDate
           start={draft.arrival_date || null}
           end={draft.arrival_date || null}
-          referenceDate={departureDate}
-          accessibilityLabel="Arrival date"
-          placeholder="Add arrival date"
+          referenceDate={startDate}
+          accessibilityLabel={`${end} date`}
+          placeholder={`Add ${end.toLowerCase()} date`}
           disabled={pending}
           onChange={(date) => onChange('arrival_date', date ?? '')}
         />
       </View>
-      {field('end_time', 'Arrival local time', '24-hour HH:MM')}
-      {field('arrival_timezone', 'Arrival time zone', 'e.g. Europe/Paris')}
+      {field('end_time', `${end} local time`, '24-hour HH:MM')}
+      {field('arrival_timezone', `${end} time zone`, 'e.g. Europe/Paris')}
       <Text style={styles.heading}>WHERE</Text>
-      {field('location_text', 'Departure location', 'Airport, station or stop')}
-      {field('end_location_text', 'Arrival location', 'Airport, station or stop')}
+      {field('location_text', `${start} location`, locationPlaceholder)}
+      {field('end_location_text', `${end} location`, locationPlaceholder)}
       <Text style={styles.heading}>PROOF</Text>
+      {rental && field('driver', 'Driver name', 'Optional')}
       {field('confirmation', 'Confirmation code', 'Optional')}
     </View>
   );

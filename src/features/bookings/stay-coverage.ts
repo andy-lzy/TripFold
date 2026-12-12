@@ -16,6 +16,7 @@ export function stayIsBooked(item: Item): boolean {
 }
 
 export function stayStatus(item: Item): string {
+  if (item.booking_state === 'optional') return 'Optional';
   if (!stayIsBooked(item)) return item.booking_state === 'skipped' ? 'Skipped' : 'Not booked';
   return item.booking?.confirmation ? 'Booked · code recorded' : 'Marked booked · no code';
 }

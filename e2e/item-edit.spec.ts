@@ -15,7 +15,7 @@ test('item draft resets after cancel and save persists; delete can still be undo
   expect((await readItem(db, itemIds['Original stop'])).title).toBe('Saved stop');
   await page.getByText('Saved stop', { exact: true }).click();
   await page.getByText('Delete', { exact: true }).click();
-  await page.getByText('Undo', { exact: true }).click();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(page.getByText('Saved stop', { exact: true })).toBeVisible();
   expect((await readItem(db, itemIds['Original stop'])).title).toBe('Saved stop');
 });

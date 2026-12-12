@@ -38,6 +38,7 @@ function item(over: Partial<Item> & { id: string; order_key: string }): Item {
     created_at: '2026-09-01T00:00:00Z',
     reservation_date: null, transit_leg: null, booking_state: 'n/a', stay_check_in: null, stay_check_out: null, location_text: null, booking: null,
     end_location_text: null, end_time: null, arrival_date: null, departure_timezone: null, arrival_timezone: null,
+    cost_amount: null, cost_currency: null,
     ...over,
   };
 }

@@ -8,16 +8,20 @@ TripFold: mobile-first trip planning & tracking app. Positioning: **"where your 
 
 This is the v2 fresh start (2026-07). The old email-first codebase is archived at `C:\Projects\TripFold-old` — reference only (its email parsers get ported in Phase 8; everything else there, including its CLAUDE.md and multi-agent docs, is superseded).
 
-## Current state (2026-12-07)
+## Current state (2026-12-11)
 
-**Phases 0 and 1 complete, polished and verified. Phase 2 fully designed (D22–D27); its calendar picker and hotel-coverage slice are built; other booking types remain pending.** The app runs on web (Expo, `npx expo start --web --port 8090`) against the real Supabase project.
+**Phases 0 and 1 are built and verified. Phase 2 has manual booking coverage and recorded cost tracking in the current worktree.** The app runs on web (Expo, `npx expo start --web --port 8090`) against the linked Supabase project.
 - **Phase 0**: magic-link auth, trip CRUD, magazine shelf (covers, Now/Upcoming/Past), edit-trip-details with day regrow.
 - **Phase 1 (itinerary core, complete)**: days materialized from dates; typed color-coded items (place/food/activity/lodging/flight/transport/car_rental/note); part-of-day buckets (Morning/Afternoon/Evening) + optional exact time; move items between days and to/from an **Ideas** bucket; item edit sheet.
 - **Phase 1 polish backlog done** (`9abef1b`): P1–P4 (end≥start guard, undo-toast delete, optimistic reorder, time-based auto-placement) and **P5 web drag-and-drop** via `@dnd-kit` behind a platform split (`ItineraryBoard.web.tsx` + `WebDayCard.tsx`; native keeps arrow `ItineraryBoard.tsx`/`DayCard.tsx`). Native drag still deferred to device builds.
 - **Phase 2 step 8 shipped** (`fe48586`): calendar range picker (`components/DateRangePicker.tsx`) replacing the raw date inputs, and `destination` removed from the UI (D24 — column kept, no migration). Verified on web; fixed along the way: items vanishing from the board after a date change (`save.onSuccess` did not invalidate `['items', id]`, so a regrow that relocates items to Ideas was invisible until reload), a cross-year same-month range label bug, and a blank day count on single-day ranges.
 - **P5 now verified** (2026-08-25) by an automated suite, which caught two real defects: `closestCorners` resolved every drop to the enclosing day container (so dragging a row *upward* silently did nothing), and a pointer-first collision strategy left `over` null for keyboard drags. Both fixed; drop resolution now lives in a pure, unit-tested `resolveDrop()` in `drag-model.ts`.
 
-**Phase 2 stay and transit coverage:** Bookings shows stay gaps, records text proof and no-stay overrides, and flags overlapping or out-of-trip stays. Travelers can link flight and transport items to outbound and return legs, record endpoint schedules and confirmation codes, and see which booked overnight journeys cover a stay night. Reservation dates remain fixed when trip dates change. The linked TripFold project applied the transit migrations on 2026-12-07. See `docs/engineering/coverage_rules.md`. Ticket coverage, booking costs, and imported proof remain pending.
+**Phase 2 booking coverage:** Bookings shows stay gaps and no-stay overrides, links transport to outbound and return legs, and explains qualifying overnight coverage. Activity tickets and optional rentals share the itinerary editor with Bookings. Recorded costs are totaled by currency and category. Transit and overnight coverage are on `main`, and the linked Supabase project applied the transit migrations on 2026-12-07. Activity ticket, rental, cost, and booking review changes are locally verified and pending release. See [booking rules](docs/engineering/coverage_rules.md) and [review regressions](docs/qa/automated_testing.md#booking-review-regressions-2026-12-07).
+
+**D25 booking details.** Itinerary and Bookings open a shared read-only view for stays, flights, transport, tracked activity tickets, and car rentals, using the existing trip item query. The stay editor still handles both add and edit requests, with checkout exclusive for coverage. The detail page can be refreshed directly, and its edit and copy actions use the saved item. [Roadmap](docs/roadmap.md#stay-details-d25)
+
+**Phase 3 itinerary import.** Itinerary's **Import plan** parses date headings locally. With the optional `preview-plan` Edge Function configured, trip owners and editors can request date and activity ticket suggestions or read a screenshot into the editable draft through Claude. Original lines stay in the preview. Selected tickets save their confirmation code, reviewed date, and any explicit price alongside the rest of the batch. [Import contract](docs/engineering/import_pipeline.md)
 
 ## Testing / dev notes
 

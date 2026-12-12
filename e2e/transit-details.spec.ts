@@ -10,7 +10,10 @@ test('a flight keeps both local schedules and its confirmation code after a trip
   }).select('id').single();
   expect(fixture.error).toBeNull();
   const openBookings = () => page.getByRole('tab', { name: 'Bookings' }).click();
-  const editFlight = () => page.getByRole('button', { name: 'Edit Overnight flight' }).click();
+  const editFlight = async () => {
+    await page.getByRole('button', { name: 'View flight Overnight flight', exact: true }).click();
+    await page.getByRole('button', { name: 'Edit flight', exact: true }).click();
+  };
   const selectDate = async (label: string, date: string) => {
     await page.getByRole('button', { name: label, exact: true }).click();
     const day = page.getByRole('button', { name: `Select ${date}`, exact: true });
@@ -25,13 +28,21 @@ test('a flight keeps both local schedules and its confirmation code after a trip
   await selectDate('Departure date', '2026-11-02');
   await page.getByLabel('Departure local time', { exact: true }).fill('23:50');
   await page.getByLabel('Departure time zone', { exact: true }).fill('America/Los_Angeles');
-  await selectDate('Arrival date', '2026-11-03');
+  await selectDate('Arrival date', '2026-11-02');
   await page.getByLabel('Arrival local time', { exact: true }).fill('20:15');
   await page.getByLabel('Arrival time zone', { exact: true }).fill('Europe/Paris');
   await page.getByLabel('Departure location', { exact: true }).fill('LAX Terminal B');
   await page.getByLabel('Arrival location', { exact: true }).fill('CDG Terminal 2E');
   await page.getByLabel('Confirmation code', { exact: true }).fill('TRIP42');
   await page.getByText('Save', { exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText('Arrival must be after departure.');
+  const rejected = await db.from('itinerary_items').select('arrival_date').eq('id', fixture.data!.id).single();
+  expect(rejected.error).toBeNull();
+  expect(rejected.data?.arrival_date).toBeNull();
+  await selectDate('Arrival date', '2026-11-03');
+  await page.getByText('Save', { exact: true }).click();
+  await expect(page.getByText('LAX Terminal B', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to trip', exact: true }).click();
   await expect(page.getByText('From LAX Terminal B', { exact: true })).toBeVisible();
   await expect(page.getByText('To CDG Terminal 2E', { exact: true })).toBeVisible();
 
@@ -74,7 +85,11 @@ test('invalid or rejected transport details preserve the draft, and a code alone
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/trip/${tripId}`);
   await page.getByRole('tab', { name: 'Bookings' }).click();
-  await page.getByRole('button', { name: 'Edit Return ferry' }).click();
+  const ferry = page.getByRole('button', { name: 'View transport Return ferry', exact: true });
+  await ferry.click();
+  await expect(page.getByText('No confirmation code recorded', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copy code', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Edit transport', exact: true }).click();
   const code = page.getByLabel('Confirmation code', { exact: true });
   const save = () => page.getByText('Save', { exact: true }).click();
   await code.fill('FERRY19');
@@ -93,9 +108,67 @@ test('invalid or rejected transport details preserve the draft, and a code alone
   await page.unroute('**/rest/v1/itinerary_items*');
   await save();
   await expect(code).toHaveCount(0);
+  await expect(page.getByText('FERRY19', { exact: true })).toBeVisible();
+  await expect(page.getByText('Needs booking', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to trip', exact: true }).click();
   await expect(page.getByTestId('transit-return').getByText('Needs review', { exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Itinerary', exact: true }).click();
+  await ferry.click();
+  await expect(page.getByRole('heading', { name: 'Return ferry', exact: true })).toBeVisible();
+  await expect(page.getByText('FERRY19', { exact: true })).toBeVisible();
 
   const saved = await db.from('itinerary_items').select('booking,booking_state,arrival_timezone').eq('id', fixture.data!.id).single();
   expect(saved.error).toBeNull();
   expect(saved.data).toEqual({ booking: { confirmation: 'FERRY19' }, booking_state: 'needed', arrival_timezone: 'Europe/London' });
+});
+
+test('a booked train shows its local endpoints from both tabs and saves changes to the existing segment', async ({ signedIn: page, seed, db, context }) => {
+  const { tripId } = await seed({ days: 2, items: [] });
+  const dated = await db.from('trips').update({ start_date: '2026-11-02', end_date: '2026-11-03' }).eq('id', tripId);
+  expect(dated.error).toBeNull();
+  const fixture = await db.from('itinerary_items').insert({
+    trip_id: tripId, type: 'transport', title: 'Train to Paris', order_key: 'a0', transit_leg: 'outbound', booking_state: 'confirmed',
+    reservation_date: '2026-11-02', start_time: '09:20', departure_timezone: 'Europe/London', location_text: 'St Pancras',
+    arrival_date: '2026-11-02', end_time: '12:45', arrival_timezone: 'Europe/Paris', end_location_text: 'Gare du Nord',
+    booking: { confirmation: 'RAIL42', seat: 'Car 8, 16A' },
+  }).select('id').single();
+  expect(fixture.error).toBeNull();
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+
+  const train = page.getByRole('button', { name: 'View transport Train to Paris', exact: true });
+  const bookingTab = page.getByRole('tab', { name: 'Bookings', exact: true });
+  const heading = page.getByRole('heading', { name: 'Train to Paris', exact: true });
+  await page.goto(`/trip/${tripId}`);
+  await train.click();
+  await expect(heading).toBeVisible();
+  await expect(page.getByText('2026-11-02', { exact: true })).toHaveCount(2);
+  await expect(page.getByText('09:20 local time', { exact: true })).toBeVisible();
+  await expect(page.getByText('12:45 local time', { exact: true })).toBeVisible();
+  await expect(page.getByText('Europe/London', { exact: true })).toBeVisible();
+  await expect(page.getByText('Europe/Paris', { exact: true })).toBeVisible();
+  await expect(page.getByText('St Pancras', { exact: true })).toBeVisible();
+  await expect(page.getByText('Gare du Nord', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to trip', exact: true }).click();
+
+  await bookingTab.click();
+  await train.click();
+  await expect(heading).toBeVisible();
+  await expect(page.getByText('Marked booked', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Copy code', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('RAIL42');
+  await page.getByRole('button', { name: 'Edit transport', exact: true }).click();
+  await page.getByLabel('Arrival location', { exact: true }).fill('Gare du Nord, platform 7');
+  await page.getByText('Save', { exact: true }).click();
+  await expect(page.getByText('Gare du Nord, platform 7', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(heading).toBeVisible();
+  await expect(page.getByText('Gare du Nord, platform 7', { exact: true })).toBeVisible();
+  await expect(page.getByText('RAIL42', { exact: true })).toBeVisible();
+
+  const saved = await db.from('itinerary_items').select('id,type,end_location_text,transit_leg,booking_state,booking').eq('trip_id', tripId);
+  expect(saved.error).toBeNull();
+  expect(saved.data).toEqual([{
+    id: fixture.data!.id, type: 'transport', end_location_text: 'Gare du Nord, platform 7', transit_leg: 'outbound',
+    booking_state: 'confirmed', booking: { confirmation: 'RAIL42', seat: 'Car 8, 16A' },
+  }]);
 });

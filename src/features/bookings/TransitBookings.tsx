@@ -13,7 +13,7 @@ type Props = {
   items: Item[];
   onChange: (leg: TransitLeg, notNeeded: boolean) => void;
   onLink: (item: Item, leg: TransitLeg | null) => Promise<void>;
-  onEdit: (item: Item) => void;
+  onOpen: (item: Item) => void;
   onOpenItinerary: () => void;
   saving: boolean;
   failed: boolean;
@@ -23,7 +23,7 @@ const legLabels = { outbound: 'Outbound', return: 'Return' };
 const dateLabels = { outbound: 'Trip starts', return: 'Trip ends' };
 const statusLabels = { booked: 'Booked', review: 'Needs review', 'not-needed': 'No booking needed' };
 
-export function TransitBookings({ trip, items, onChange, onLink, onEdit, onOpenItinerary, saving, failed }: Props) {
+export function TransitBookings({ trip, items, onChange, onLink, onOpen, onOpenItinerary, saving, failed }: Props) {
   const [choosingLeg, setChoosingLeg] = useState<TransitLeg | null>(null);
   const needs = transitNeeds(trip, items);
   const unlinked = items.filter((item) => isTransitType(item.type) && item.transit_leg === null);
@@ -65,7 +65,7 @@ export function TransitBookings({ trip, items, onChange, onLink, onEdit, onOpenI
           </View>
           {linked.map((item) => (
             <View key={item.id} style={styles.linked}>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${item.title}`} onPress={() => onEdit(item)} style={styles.item}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`View ${item.type} ${item.title}`} onPress={() => onOpen(item)} style={styles.item}>
                 <Text style={styles.actionText}>{item.title}</Text>
                 {item.location_text && <Text style={styles.status}>From {item.location_text}</Text>}
                 {item.end_location_text && <Text style={styles.status}>To {item.end_location_text}</Text>}

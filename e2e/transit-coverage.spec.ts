@@ -66,10 +66,13 @@ test('linking and marking an existing outbound flight booked leaves return open 
   await outbound.getByRole('button', { name: 'Link existing transport to outbound' }).click();
   await outbound.getByRole('button', { name: 'Link Outbound flight to outbound' }).click();
   await expect(outbound.getByText('Needs review', { exact: true })).toBeVisible();
-  await outbound.getByRole('button', { name: 'Edit Outbound flight' }).click();
+  await outbound.getByRole('button', { name: 'View flight Outbound flight', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit flight', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Marked booked' }).check();
   await expect(page.getByRole('checkbox', { name: 'Fixed reservation' })).toBeChecked();
   await page.getByText('Save', { exact: true }).click();
+  await expect(page.getByText('Edit item', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back to trip', exact: true }).click();
   await expect(outbound.getByText('Booked', { exact: true })).toBeVisible();
   await expect(returnLeg.getByText('Needs review', { exact: true })).toBeVisible();
 

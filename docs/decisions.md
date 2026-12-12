@@ -78,3 +78,9 @@ Open questions (not yet decided): app naming ("TripFold" vs alternatives); fuzzy
 | # | Decision | Rationale | Implementation |
 |---|---|---|---|
 | D36 | Count booked transit toward a trip night when its recorded interval spans 02:00–05:00 the following morning in the arrival time zone. Use the trip's existing no-stay override for other arrangements. | Keeps a brief midnight crossing from hiding a real lodging need, and lets Bookings explain which reservation covers a night. | [Overnight coverage rules](engineering/coverage_rules.md#overnight-transit-coverage) |
+
+## 2026-12-08 — Text import date suggestions
+
+| # | Decision | Rationale | Implementation |
+|---|---|---|---|
+| D37 | An explicit AI preview uses a server-side Claude adapter to suggest dates for numbered source lines. The preview keeps the supplied text and the existing confirmation step. | Trip permissions control provider access. Original lines remain reviewable, and undated or conflicting suggestions stay in Ideas. | `supabase/functions/preview-plan` · [Import contract](engineering/import_pipeline.md) |

@@ -23,6 +23,8 @@ The CLI's demo keys are fixed and public, so **e2e needs no secrets**, locally o
 
 Each test mints its own throwaway user and seeds through the API, so tests never depend on each other's data.
 
+When changing a user flow, add or update its Playwright coverage through the regular app entry points. For saves, verify what survives a reload or read the stored record back, and run the affected spec against local Supabase.
+
 ## Coverage today
 
 **Account cache isolation — 2026-09-28**
@@ -50,7 +52,7 @@ Ranked by value, not effort:
 3. **P4 time-based auto-placement** on save, and its interaction with D21.
 4. **Item editing across all eight item types** and the bucket picker.
 5. **Trip CRUD and shelf grouping** — Now / Upcoming / Past / undated.
-6. **Auth flow** (magic link) and **mobile viewport**.
+6. **Auth flow** (magic link delivery and sign-in) and **broader mobile viewport coverage**. Booking suites already exercise selected flows at a narrow viewport.
 
 Out of reach for this stack: native iOS/Android (including native drag, still deferred to device builds) and anything MapLibre.
 
@@ -88,3 +90,80 @@ Unit tests cover date ranges, explicit links, and coverage across multiple segme
 ## Overnight transit coverage checks (2026-12-07)
 
 The stay coverage unit tests cover booked cross-zone travel, overlap with stays, and gaps left by incomplete, short, or ambiguous schedules. `e2e/stay-coverage.spec.ts` marks a red-eye booked, completes the arrival time zone, verifies only the matching night after reload, and checks that withdrawing the booking reopens the gap without creating any no-stay overrides.
+
+## Activity ticket coverage checks (2026-12-07)
+
+`e2e/ticket-coverage.spec.ts` tracks a ticket from the Itinerary editor through Bookings, verifies that its venue, confirmation, and fixed schedule persist on the same activity, and checks that removing the requirement leaves the activity intact. A narrow-viewport case checks that a rejected save preserves the draft and a retry preserves existing booking metadata. The unit test covers which activity states count toward ticket coverage.
+
+## Car rental checks (2026-12-07)
+
+`e2e/car-rentals.spec.ts` books an optional rental, verifies distinct pickup and drop-off rows, changes the trip dates, and confirms both schedules and the saved proof on the original item. A narrow-viewport case verifies that skipped rentals stay collapsed after reload and can be restored with their details.
+
+## Booking cost checks (2026-12-07)
+
+`e2e/booking-costs.spec.ts` saves costs from stay, flight, ticket, and rental editors, checks the currency groups and category totals after reload, and verifies the stored decimal amounts. The second case exercises currency precision validation, a rejected save, and clearing the amount and currency together. Unit tests cover exact addition, mixed currencies, and which items contribute.
+
+## Booking review regressions (2026-12-07)
+
+| Flow | What the regression checks |
+|---|---|
+| [Transit details](../../e2e/transit-details.spec.ts) | Reject an arrival that precedes departure in actual time. Correct the dates, save across time zones, and verify the saved endpoints after reload. Unit coverage also checks valid earlier calendar arrivals across the date line. |
+| [Car rentals](../../e2e/car-rentals.spec.ts) | Reject a same-day drop-off before pickup. A rental with only a drop-off date shows that endpoint on the itinerary after reload and keeps its flexible pickup. |
+| [Activity tickets](../../e2e/ticket-coverage.spec.ts) | Reclassifying a confirmed rental as an activity resets its booking state, preserves the stored fixed date, and leaves the activity out of the ticket checklist. |
+| [Booking costs](../../e2e/booking-costs.spec.ts) | Cost-only saves preserve time precision, sort order, the day link on an older fixed booking, and confirmed/skipped stay states. A stay proof edit preserves metadata saved by another editor. |
+
+Local verification passed 34 Playwright cases across the full Chromium suite. After the final fix for existing fixed reservations, all 19 affected cases passed on the final revision. Also passed 53 unit tests, all three local SQL regression files, TypeScript, and lint.
+
+## Flight detail checks (2026-12-07)
+
+[`e2e/flight-booking-details.spec.ts`](../../e2e/flight-booking-details.spec.ts) opens one flight from both trip tabs, checks the distinct local schedules and locations, and reads back the copied code from Chromium's clipboard. It edits through the existing form and verifies the same item after a detail-page reload and through the local database. A flexible flight with missing proof shows placeholders and has no copy action. Existing fixed reservation, cost, and overnight coverage tests use the flight detail view to reach the editor.
+
+All 36 Playwright cases passed against local Supabase. The 53 unit tests, TypeScript, and lint also passed.
+
+## Transport detail view checks (2026-12-07)
+
+[`e2e/transit-details.spec.ts`](../../e2e/transit-details.spec.ts) opens a train from both trip tabs, checks its two recorded local schedules and stations, and reads the copied code from the browser clipboard. An edit survives a reload on the same item with its status, transit leg, and proof intact. The ferry case opens a flexible item without a code, checks draft retention after a rejected save, and verifies that adding a code leaves the return leg in review. The flight suite also opens links created by the earlier flight-only view.
+
+All 37 Playwright cases passed against local Supabase. The 53 unit tests, TypeScript, and lint also passed.
+
+## Activity ticket detail view checks (2026-12-07)
+
+[`e2e/ticket-coverage.spec.ts`](../../e2e/ticket-coverage.spec.ts) opens a tracked activity from both tabs, checks the planned date and venue, and reads the copied confirmation from the browser clipboard. It marks the ticket booked through the existing editor, reloads the detail after changing trip dates, and checks the saved fixed schedule on the same item. Saving **No ticket needed** returns to the trip and removes the checklist entry. The rejected-save case covers missing proof, retained input, and a successful retry through the detail view. The booking cost suite opens the ticket editor from the detail view and checks that its recorded cost contributes to the total.
+
+The final revision passed all 15 affected Playwright cases against local Supabase, plus 53 unit tests, TypeScript, and lint.
+
+## Car rental detail view checks (2026-12-07)
+
+[`e2e/car-rentals.spec.ts`](../../e2e/car-rentals.spec.ts) opens the same rental from Bookings and both itinerary endpoints. It checks separate local schedules and time zones, the driver, and actual clipboard output after changing trip dates and reloading the detail. The skipped-rental case opens details from the collapsed list and verifies that restoring the item preserves its proof. The drop-off-only case checks that the recorded endpoint remains visible, the missing pickup date is labeled, and an absent code offers no copy action. The cost and ticket suites also use **Edit car rental** from the detail view for their save flows.
+
+All 18 affected Playwright cases passed against local Supabase, along with 53 unit tests, TypeScript, and lint.
+
+## Stay detail view checks (2026-12-07)
+
+[`e2e/stay-coverage.spec.ts`](../../e2e/stay-coverage.spec.ts) opens the same hotel from Bookings and an itinerary checkout row, checks the displayed dates, address, provider, and notes, and reads its copied confirmation code from Chromium's clipboard. It retries a rejected edit, verifies that coverage reflects the saved status, and reloads a stay whose dates remain fixed after changing the trip. A separate case opens undated lodging, records dates, and verifies that undoing an editor deletion restores the same item. The booking cost suite checks the amount in the shared details and uses the existing stay editor for cost and proof updates.
+
+The final revision passed all 8 Playwright cases in the stay coverage, booking costs, and item editor suites against local Supabase, plus 53 unit tests, TypeScript, and lint.
+
+## Pasted-text import checks (2026-12-07)
+
+[`e2e/paste-plan.spec.ts`](../../e2e/paste-plan.spec.ts) checks that a canceled preview leaves the itinerary untouched and a confirmed preview appends activities and Ideas notes to the correct buckets. It reads back the saved day links and paste provenance after reload. A lost-response case forwards the write to local Supabase before returning a failure to the browser, then checks that confirming the same preview preserves the original IDs. A moved-trip case checks that stale dates leave the entire preview unsaved and that corrected text can be previewed and confirmed. The parser unit tests check headings, list markers, and preserving unplaced text.
+
+All 8 affected Playwright cases passed against local Supabase, along with 55 unit tests, TypeScript, and lint.
+
+## AI text preview checks (2026-12-08)
+
+[`e2e/paste-plan.spec.ts`](../../e2e/paste-plan.spec.ts) fixtures the preview function response and uses local Supabase for sign-in, confirmation, and database readback. It checks that original lines stay in the preview, out-of-trip suggestions go to Ideas, and an unavailable model leaves the text ready for the local preview. The Edge Function tests check authorization, the structured provider request, and unsupported assignments using a fixture transport.
+
+Verified 7 Playwright cases against local Supabase, 56 app unit tests, two Deno tests, and both app and Edge Function type checks. A smoke test against the local Edge endpoint also checked browser preflight, guest and non-member rejection, and the owner fallback with no provider key configured. Provider success was exercised using fixtures.
+
+## Screenshot import checks (2026-12-08)
+
+[`e2e/paste-plan.spec.ts`](../../e2e/paste-plan.spec.ts) selects a generated PNG through the browser's file chooser. It checks that the explicit read action sends the image, appends the fixture transcription to the draft, and leaves the database untouched until confirmation. It checks the edited activity and the Ideas note after reload. A failed read preserves the selection and draft, and the selected image can be removed.
+
+Verified 9 Playwright cases against local Supabase, 56 app unit tests, four Edge Function tests, TypeScript, and lint. The local Edge endpoint also passed browser preflight, guest and non-member rejection, image-format validation, and the owner fallback without an Anthropic key. Successful transcription used a fixture response.
+
+## Activity ticket import checks (2026-12-11)
+
+[`e2e/paste-plan.spec.ts`](../../e2e/paste-plan.spec.ts) uses a fixture model response and local Supabase for the write and database readback. It checks that both ticket choices start unchecked, preview creates no entries, and the checked ticket alone saves a fixed date, confirmation code, and price. After a lost response, the same preview retries without changing the selection or duplicating rows. After reload, the ticket opens from Bookings and its price contributes to the Tickets total. Parser tests also check invented or partial codes, invented names, unsupported prices, and duplicate date suggestions.
+
+Verified all 14 Playwright cases for plan import, ticket coverage, and booking costs against local Supabase, plus 57 app unit tests, four Edge Function tests, TypeScript, and lint.

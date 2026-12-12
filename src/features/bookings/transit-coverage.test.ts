@@ -8,6 +8,7 @@ const flight: Item = {
   time_bucket: null, start_time: '09:30', order_key: 'a0', created_at: '', reservation_date: '2026-11-01',
   transit_leg: 'outbound', booking_state: 'booked', stay_check_in: null, stay_check_out: null, location_text: null, booking: null,
   end_location_text: null, end_time: null, arrival_date: null, departure_timezone: null, arrival_timezone: null,
+  cost_amount: null, cost_currency: null,
 };
 
 test('leaves undated and invalid trip ranges out of transit review', () => {

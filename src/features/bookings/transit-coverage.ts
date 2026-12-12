@@ -12,7 +12,7 @@ type TransitNeed = {
   status: 'booked' | 'review' | 'not-needed';
 };
 
-export function isTransitType(type: ItemType): boolean {
+export function isTransitType(type: ItemType): type is 'flight' | 'transport' {
   return type === 'flight' || type === 'transport';
 }
 

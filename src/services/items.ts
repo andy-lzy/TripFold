@@ -20,8 +20,9 @@ export type ItemType =
 
 export type Bucket = 'morning' | 'afternoon' | 'evening';
 export type BookingState = 'n/a' | 'needed' | 'optional' | 'skipped' | 'booked' | 'confirmed';
+export type BookingCost = { cost_amount: string | null; cost_currency: string | null };
 
-export type Item = {
+export type Item = BookingCost & {
   id: string;
   trip_id: string;
   day_id: string | null; // null = Ideas bucket (step 6)
@@ -39,24 +40,26 @@ export type Item = {
   stay_check_out: string | null;
   location_text: string | null;
   end_location_text: string | null;
-  end_time: string | null; // 'HH:MM:SS', local to the arrival point
-  arrival_date: string | null;
+  end_time: string | null; // 'HH:MM:SS', local to the second endpoint
+  arrival_date: string | null; // Arrival for transit, drop-off for rentals
   departure_timezone: string | null;
   arrival_timezone: string | null;
-  booking: { provider?: string; confirmation?: string; [key: string]: unknown } | null;
+  booking: { provider?: string; confirmation?: string; driver?: string; [key: string]: unknown } | null;
 };
 
 const COLUMNS =
-  'id,trip_id,day_id,type,title,description,time_bucket,start_time,order_key,created_at,reservation_date,transit_leg,booking_state,stay_check_in,stay_check_out,location_text,end_location_text,end_time,arrival_date,departure_timezone,arrival_timezone,booking';
+  'id,trip_id,day_id,type,title,description,time_bucket,start_time,order_key,created_at,reservation_date,transit_leg,booking_state,stay_check_in,stay_check_out,location_text,end_location_text,end_time,arrival_date,departure_timezone,arrival_timezone,booking,cost_amount::text,cost_currency';
 
-export type StayInput = Pick<Item, 'title' | 'description' | 'booking_state' | 'stay_check_in' | 'stay_check_out' | 'location_text' | 'booking'>;
-export type TransitDetails = Pick<Item, 'location_text' | 'end_location_text' | 'end_time' | 'arrival_date' | 'departure_timezone' | 'arrival_timezone'>;
+export type StayInput = Pick<Item, 'title' | 'description' | 'stay_check_in' | 'stay_check_out' | 'location_text'>
+  & Partial<BookingCost & Pick<Item, 'booking_state'>>;
+export type TransportDetails = Pick<Item, 'location_text' | 'end_location_text' | 'end_time' | 'arrival_date' | 'departure_timezone' | 'arrival_timezone'>;
+export type BookingProofPatch = { provider?: string | null; confirmation?: string | null; driver?: string | null };
 
-export async function saveStay(tripId: string, input: StayInput, item?: Item): Promise<Item> {
+export async function saveStay(tripId: string, input: StayInput, item?: Item, proof?: BookingProofPatch): Promise<Item> {
   // Calendar dates, not day_id, determine the stay's placement in the itinerary.
-  if (item) return updateItem(item.id, { ...input, type: 'lodging' });
+  if (item) return updateItem(item.id, { ...input, type: 'lodging' }, proof);
   const { data, error } = await supabase.from('itinerary_items').insert({
-    ...input, trip_id: tripId, type: 'lodging', day_id: null,
+    ...input, trip_id: tripId, type: 'lodging', day_id: null, booking: proof ?? null,
     order_key: generateKeyBetween(null, null),
   }).select(COLUMNS).single();
   if (error) throw error;
@@ -132,21 +135,24 @@ export async function createItem(input: {
 export async function updateItem(
   id: string,
   patch: Partial<
-    Pick<Item, 'title' | 'type' | 'description' | 'time_bucket' | 'start_time' | 'day_id' | 'order_key' | 'reservation_date' | keyof StayInput | keyof TransitDetails>
+    Pick<Item, 'title' | 'type' | 'description' | 'time_bucket' | 'start_time' | 'day_id' | 'order_key' | 'reservation_date' | keyof StayInput | keyof TransportDetails>
   >,
-  confirmation?: string | null,
+  proof?: BookingProofPatch,
 ): Promise<Item> {
-  let changes = patch.type && patch.type !== 'flight' && patch.type !== 'transport'
+  let changes: typeof patch & Partial<Pick<Item, 'booking' | 'transit_leg'>> = patch.type && patch.type !== 'flight' && patch.type !== 'transport'
     ? { ...patch, transit_leg: null }
     : patch;
   let previousBooking: Item['booking'] | undefined;
-  if (confirmation !== undefined) {
+  if (proof) {
     const current = await supabase.from('itinerary_items').select('booking').eq('id', id).single();
     if (current.error) throw current.error;
     previousBooking = current.data.booking;
     const booking = { ...previousBooking };
-    if (confirmation === null) delete booking.confirmation;
-    else booking.confirmation = confirmation;
+    for (const field of ['provider', 'confirmation', 'driver'] as const) {
+      const value = proof[field];
+      if (value === null) delete booking[field];
+      else if (value !== undefined) booking[field] = value;
+    }
     changes = { ...changes, booking: Object.keys(booking).length ? booking : null };
   }
   let update = supabase.from('itinerary_items').update(changes).eq('id', id);

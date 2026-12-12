@@ -9,12 +9,12 @@ import type { StayRequest } from './StaySheet';
 
 type Props = {
   trip: Trip; items: Item[]; overrides: StayOverride[];
-  onOpen: (request: StayRequest) => void;
-  onEditTransit: (item: Item) => void;
+  onAddStay: (request: StayRequest) => void;
+  onOpenItem: (item: Item) => void;
   onOverride: (night: string, reason: string | null) => Promise<void>;
 };
 
-export function StayBookings({ trip, items, overrides, onOpen, onEditTransit, onOverride }: Props) {
+export function StayBookings({ trip, items, overrides, onAddStay, onOpenItem, onOverride }: Props) {
   const coverage = stayCoverage(trip.start_date, trip.end_date, items, overrides);
   const stays = items.filter((i) => i.type === 'lodging');
   const [expanded, setExpanded] = useState(false);
@@ -30,7 +30,7 @@ export function StayBookings({ trip, items, overrides, onOpen, onEditTransit, on
   return <View style={s.container}>
     <View style={s.header}>
       <View style={{ flex: 1, gap: 4 }}><Text style={s.eyebrow}>STAYS</Text><Text style={s.title}>A place for every night</Text></View>
-      <Pressable accessibilityRole="button" onPress={() => onOpen({ date: trip.start_date ?? undefined })} style={s.button}><Text style={s.buttonText}>Add stay</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => onAddStay({ date: trip.start_date ?? undefined })} style={s.button}><Text style={s.buttonText}>Add stay</Text></Pressable>
     </View>
     {!coverage ? <Text style={s.body}>Add trip dates to see your night coverage. You can record stays now.</Text> : coverage.nights.length === 0 ? <Text style={s.body}>No overnight stay needed for this day trip.</Text> : <>
       <Text accessibilityRole="header" style={s.total}>{coverage.covered} of {needs} nights covered</Text>
@@ -46,13 +46,13 @@ export function StayBookings({ trip, items, overrides, onOpen, onEditTransit, on
         {n.status === 'exempt' && <Text style={s.body}>{n.override?.reason}</Text>}
         {n.stays.length > 0 && <Text style={s.body}>{n.stays.map((stay) => stay.title).join(' · ')}</Text>}
         {n.transit.map((item) => (
-          <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Edit overnight transit ${item.title} for ${n.date}`} onPress={() => onEditTransit(item)} style={s.tap}>
+          <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`View overnight ${item.type} ${item.title} for ${n.date}`} onPress={() => onOpenItem(item)} style={s.tap}>
             <Text style={s.link}>Covered by overnight transit · {item.title}</Text>
           </Pressable>
         ))}
         {n.stays.length > 1 && <Text style={s.attention}>Overlapping stays — check whether both are intended.</Text>}
         {n.status === 'gap' && <View style={s.actions}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Add stay for ${n.date}`} onPress={() => onOpen({ date: n.date })} style={s.tap}><Text style={s.link}>Add stay</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Add stay for ${n.date}`} onPress={() => onAddStay({ date: n.date })} style={s.tap}><Text style={s.link}>Add stay</Text></Pressable>
           <Pressable accessibilityRole="button" disabled={pending} accessibilityLabel={`No stay needed for ${n.date}`} onPress={() => changeOverride(n.date, 'No stay needed')} style={s.tap}><Text style={s.link}>No stay needed</Text></Pressable>
         </View>}
         {n.override && <Pressable accessibilityRole="button" disabled={pending} accessibilityLabel={`Require stay for ${n.date}`} onPress={() => changeOverride(n.date, null)} style={s.tap}><Text style={s.link}>Remove no-stay override</Text></Pressable>}
@@ -62,7 +62,7 @@ export function StayBookings({ trip, items, overrides, onOpen, onEditTransit, on
     {error && <Text accessibilityRole="alert" style={s.attention}>{error}</Text>}
     <Text style={s.eyebrow}>YOUR STAYS</Text>
     {!stays.length && <Text style={s.muted}>Add your first stay or fill a missing night above.</Text>}
-    {stays.map((stay) => <Pressable key={stay.id} accessibilityRole="button" accessibilityLabel={`View stay ${stay.title}`} onPress={() => onOpen({ item: stay, date: trip.start_date ?? undefined })} style={s.night}>
+    {stays.map((stay) => <Pressable key={stay.id} accessibilityRole="button" accessibilityLabel={`View stay ${stay.title}`} onPress={() => onOpenItem(stay)} style={s.night}>
       <Text style={s.stayTitle}>{stay.title}</Text>
       <Text style={s.date}>{isDatedStay(stay) ? `${stay.stay_check_in} → ${stay.stay_check_out}` : 'Dates not recorded'}</Text>
       <Text style={s.body}>{stayStatus(stay)}</Text>
